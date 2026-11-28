@@ -35,6 +35,8 @@ See the [Cost Rationale](../cost_rationale.md) page for a full explanation of So
 | [`collection_len_from_storage`](collection_len_from_storage.md) | `warn` | stored collection loaded from storage only to call len() |
 | [`string_type_as_storage_key`](string_type_as_storage_key.md) | `warn` | String storage key uses a short literal where a Symbol would do |
 | [`repeated_instance_write_same_key`](repeated_instance_write_same_key.md) | `warn` | repeated instance storage write to the same key |
+| [`storage_has_before_get`](storage_has_before_get.md) | `warn` | storage has() probe before get() of the same key |
+| [`storage_read_after_write_same_key`](storage_read_after_write_same_key.md) | `warn` | storage read after writing the same key re-reads a value already available |
 
 ## Compute
 
@@ -62,6 +64,8 @@ See the [Cost Rationale](../cost_rationale.md) page for a full explanation of So
 | [`symbol_to_string_in_loop`](symbol_to_string_in_loop.md) | `warn` | Symbol::to_string called inside a loop |
 | [`formatted_assert_payload`](formatted_assert_payload.md) | `warn` | assert macro formats its failure message eagerly |
 | [`vec_remove_front_in_loop`](vec_remove_front_in_loop.md) | `warn` | Vec::remove(0) inside a loop |
+| [`token_transfer_in_loop`](token_transfer_in_loop.md) | `warn` | token transfer inside a loop |
+| [`map_contains_key_before_get`](map_contains_key_before_get.md) | `warn` | contains_key probe followed by get on the same map key |
 
 ## Memory
 
@@ -80,6 +84,7 @@ See the [Cost Rationale](../cost_rationale.md) page for a full explanation of So
 | [`host_container_clone_in_loop`](host_container_clone_in_loop.md) | `warn` | cloning a host container inside a loop |
 | [`include_bytes_in_contract`](include_bytes_in_contract.md) | `warn` | include_bytes! or include_str! data embedded in contract code |
 | [`bytes_comparison_via_allocvec`](bytes_comparison_via_allocvec.md) | `warn` | comparing Bytes values through to_allocvec allocates both operands |
+| [`host_container_construction_in_loop`](host_container_construction_in_loop.md) | `warn` | host container constructed inside a loop |
 
 ## Host
 
@@ -99,7 +104,7 @@ See the [Cost Rationale](../cost_rationale.md) page for a full explanation of So
 | --- | --- | --- |
 | [`require_auth_in_loop`](require_auth_in_loop.md) | `warn` | Address::require_auth or require_auth_for_args called inside a loop |
 | [`signature_verification_in_loop`](signature_verification_in_loop.md) | `warn` | signature verification performed inside a loop |
-| [`hardcoded_network_id`](hardcoded_network_id.md) | `warn` | hardcoded testnet network id in contract code |
+| [`hardcoded_network_id`](hardcoded_network_id.md) | `warn` | a network id or passphrase compared against a hardcoded literal |
 
 {% hint style="info" %}
 Severities can be adjusted per-workspace via `budget.toml` — see the [Integration Guide](../integration.md).

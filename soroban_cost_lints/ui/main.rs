@@ -13,7 +13,7 @@
 // The unknown-lint allow forward-suppresses rustc warnings on those markers
 // so we can land the fixtures today; once each lint lands, the corresponding
 // `#[allow(<name>)]` becomes a real suppression with no edit needed.
-#![allow(unknown_lints)]
+#![allow(unknown_lints, storage_read_after_write_same_key)]
 #![allow(instance_storage_write_in_loop)]
 
 //! Shared mock SDK and fixture functions used by the lint UI tests.

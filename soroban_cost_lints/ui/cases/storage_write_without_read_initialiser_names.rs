@@ -4,24 +4,26 @@
 mod soroban_sdk {
     pub struct Env;
     impl Env {
-        pub fn storage(&self) -> Storage {
-            Storage
+        pub fn storage(&self) -> storage::Storage {
+            storage::Storage
         }
     }
 
-    pub struct Storage;
-    impl Storage {
-        pub fn instance(&self) -> InstanceStorage {
-            InstanceStorage
+    pub mod storage {
+        pub struct Storage;
+        impl Storage {
+            pub fn instance(&self) -> Instance {
+                Instance
+            }
         }
-    }
 
-    pub struct InstanceStorage;
-    impl InstanceStorage {
-        pub fn get(&self, _key: &i32) -> Option<i32> {
-            None
+        pub struct Instance;
+        impl Instance {
+            pub fn get(&self, _key: &i32) -> Option<i32> {
+                None
+            }
+            pub fn set(&self, _key: &i32, _val: &i32) {}
         }
-        pub fn set(&self, _key: &i32, _val: &i32) {}
     }
 }
 
@@ -48,6 +50,10 @@ pub fn initiate_auction(env: &Env) {
 }
 
 pub fn reinitialise(env: &Env) {
+    env.storage().instance().set(&1, &100);
+}
+
+pub fn configure(env: &Env) {
     env.storage().instance().set(&1, &100);
 }
 

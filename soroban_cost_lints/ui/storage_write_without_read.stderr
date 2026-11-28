@@ -1,5 +1,5 @@
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:58:30
+  --> $DIR/storage_write_without_read.rs:60:30
    |
 LL |     env.storage().instance().set(&1, &2); // Should Warn
    |                              ^^^^^^^^^^^
@@ -8,7 +8,7 @@ LL |     env.storage().instance().set(&1, &2); // Should Warn
    = note: `#[warn(storage_write_without_read)]` on by default
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:63:32
+  --> $DIR/storage_write_without_read.rs:65:32
    |
 LL |     env.storage().persistent().set(&1, &2); // Should Warn
    |                                ^^^^^^^^^^^
@@ -16,7 +16,7 @@ LL |     env.storage().persistent().set(&1, &2); // Should Warn
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:68:31
+  --> $DIR/storage_write_without_read.rs:70:31
    |
 LL |     env.storage().temporary().set(&1, &2); // Should Warn
    |                               ^^^^^^^^^^^
@@ -24,7 +24,7 @@ LL |     env.storage().temporary().set(&1, &2); // Should Warn
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:74:30
+  --> $DIR/storage_write_without_read.rs:76:30
    |
 LL |     env.storage().instance().set(&2, &3); // Should Warn — different key
    |                              ^^^^^^^^^^^
@@ -32,7 +32,7 @@ LL |     env.storage().instance().set(&2, &3); // Should Warn — different key
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage read result is discarded
-  --> $DIR/storage_write_without_read.rs:73:13
+  --> $DIR/storage_write_without_read.rs:75:13
    |
 LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -41,7 +41,7 @@ LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    = note: `#[warn(discarded_storage_read)]` on by default
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:80:32
+  --> $DIR/storage_write_without_read.rs:82:32
    |
 LL |     env.storage().persistent().set(&1, &2); // Should Warn — different receiver
    |                                ^^^^^^^^^^^
@@ -49,7 +49,7 @@ LL |     env.storage().persistent().set(&1, &2); // Should Warn — different re
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage read result is discarded
-  --> $DIR/storage_write_without_read.rs:79:13
+  --> $DIR/storage_write_without_read.rs:81:13
    |
 LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -57,7 +57,7 @@ LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    = help: delete the storage read or use its returned value
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:105:30
+  --> $DIR/storage_write_without_read.rs:107:30
    |
 LL |     env.storage().instance().set(&1, &2); // Should Warn
    |                              ^^^^^^^^^^^
@@ -65,7 +65,7 @@ LL |     env.storage().instance().set(&1, &2); // Should Warn
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage read result is discarded
-  --> $DIR/storage_write_without_read.rs:112:13
+  --> $DIR/storage_write_without_read.rs:114:13
    |
 LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -73,7 +73,7 @@ LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    = help: delete the storage read or use its returned value
 
 warning: storage read result is discarded
-  --> $DIR/storage_write_without_read.rs:118:13
+  --> $DIR/storage_write_without_read.rs:120:13
    |
 LL |     let _ = env.storage().instance().has(&1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -81,7 +81,7 @@ LL |     let _ = env.storage().instance().has(&1);
    = help: delete the storage read or use its returned value
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:131:30
+  --> $DIR/storage_write_without_read.rs:133:30
    |
 LL |     env.storage().instance().set(&1, &2); // Should Warn
    |                              ^^^^^^^^^^^
@@ -89,7 +89,7 @@ LL |     env.storage().instance().set(&1, &2); // Should Warn
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage read result is discarded
-  --> $DIR/storage_write_without_read.rs:132:26
+  --> $DIR/storage_write_without_read.rs:134:26
    |
 LL |     let _: Option<i32> = env.storage().instance().get::<i32, i32>(&1); // read later, not earlier
    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -97,7 +97,7 @@ LL |     let _: Option<i32> = env.storage().instance().get::<i32, i32>(&1); // r
    = help: delete the storage read or use its returned value
 
 warning: storage write without a corresponding read
-  --> $DIR/storage_write_without_read.rs:150:30
+  --> $DIR/storage_write_without_read.rs:152:30
    |
 LL |     env.storage().instance().set(&1, &2); // Should Warn — read appears after the write
    |                              ^^^^^^^^^^^
@@ -105,12 +105,20 @@ LL |     env.storage().instance().set(&1, &2); // Should Warn — read appears a
    = help: consider reading the value before writing or using `.has()` to check existence
 
 warning: storage read result is discarded
-  --> $DIR/storage_write_without_read.rs:151:13
+  --> $DIR/storage_write_without_read.rs:153:13
    |
 LL |     let _ = env.storage().instance().get::<i32, i32>(&1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
    = help: delete the storage read or use its returned value
 
-warning: 14 warnings emitted
+warning: storage write without a corresponding read
+  --> $DIR/storage_write_without_read.rs:162:30
+   |
+LL |     env.storage().instance().set(&1, &2); // Silent — exempt by accident (`init`)
+   |                              ^^^^^^^^^^^
+   |
+   = help: consider reading the value before writing or using `.has()` to check existence
+
+warning: 15 warnings emitted
 

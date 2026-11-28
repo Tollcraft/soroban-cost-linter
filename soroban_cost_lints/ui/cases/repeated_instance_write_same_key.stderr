@@ -1,5 +1,5 @@
 warning: repeated instance storage write to the same key
-  --> $DIR/repeated_instance_write_same_key.rs:67:5
+  --> $DIR/repeated_instance_write_same_key.rs:68:5
    |
 LL |     env.storage().instance().set(&key, &2); //~ WARNING repeated instance storage write to the same key
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

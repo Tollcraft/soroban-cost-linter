@@ -1,5 +1,5 @@
 warning: token transfer inside a loop
-  --> $DIR/token_transfer_in_loop.rs:33:9
+  --> $DIR/token_transfer_in_loop.rs:32:9
    |
 LL |         client.transfer(&from, &to, &100); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -8,7 +8,7 @@ LL |         client.transfer(&from, &to, &100); // Should Warn
    = note: `#[warn(token_transfer_in_loop)]` on by default
 
 warning: token transfer inside a loop
-  --> $DIR/token_transfer_in_loop.rs:43:9
+  --> $DIR/token_transfer_in_loop.rs:42:9
    |
 LL |         client.transfer(&from, &to, &100); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -16,7 +16,7 @@ LL |         client.transfer(&from, &to, &100); // Should Warn
    = help: batch the transfer, or switch to a claim pattern where recipients pull instead of the contract pushing
 
 warning: token transfer inside a loop
-  --> $DIR/token_transfer_in_loop.rs:53:9
+  --> $DIR/token_transfer_in_loop.rs:52:9
    |
 LL |         client.transfer(&from, &to, &100); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -24,7 +24,7 @@ LL |         client.transfer(&from, &to, &100); // Should Warn
    = help: batch the transfer, or switch to a claim pattern where recipients pull instead of the contract pushing
 
 warning: token transfer inside a loop
-  --> $DIR/token_transfer_in_loop.rs:64:9
+  --> $DIR/token_transfer_in_loop.rs:63:9
    |
 LL |         client.transfer_from(&spender, &from, &to, &50); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -32,7 +32,7 @@ LL |         client.transfer_from(&spender, &from, &to, &50); // Should Warn
    = help: batch the transfer, or switch to a claim pattern where recipients pull instead of the contract pushing
 
 warning: token transfer inside a loop
-  --> $DIR/token_transfer_in_loop.rs:73:9
+  --> $DIR/token_transfer_in_loop.rs:72:9
    |
 LL |         client.transfer(&from, &to, &100); // Should Warn — closure in loop
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

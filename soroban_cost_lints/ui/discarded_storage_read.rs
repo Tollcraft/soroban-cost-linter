@@ -1,3 +1,5 @@
+#![allow(storage_has_before_get)]
+
 pub mod soroban_sdk {
     pub struct Env;
     impl Clone for Env {

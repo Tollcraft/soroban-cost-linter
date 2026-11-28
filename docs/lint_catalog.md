@@ -75,5 +75,11 @@ This document provides a concise reference for all lints supported by **soroban-
 | `formatted_assert_payload` | warn | assert macro formats its failure message eagerly | [Link](lints/formatted_assert_payload.md) |
 | `string_from_str_in_loop` | warn | String::from_str with a constant value inside a loop | [Link](lints/string_from_str_in_loop.md) |
 | `vec_remove_front_in_loop` | warn | Vec::remove(0) inside a loop | [Link](lints/vec_remove_front_in_loop.md) |
+| `hardcoded_network_id` | warn | a network id or passphrase compared against a hardcoded literal | [Link](lints/hardcoded_network_id.md) |
+| `token_transfer_in_loop` | warn | token transfer inside a loop | [Link](lints/token_transfer_in_loop.md) |
+| `host_container_construction_in_loop` | warn | host container constructed inside a loop | [Link](lints/host_container_construction_in_loop.md) |
+| `map_contains_key_before_get` | warn | contains_key probe followed by get on the same map key | [Link](lints/map_contains_key_before_get.md) |
+| `storage_has_before_get` | warn | storage has() probe before get() of the same key | [Link](lints/storage_has_before_get.md) |
+| `storage_read_after_write_same_key` | warn | storage read after writing the same key re-reads a value already available | [Link](lints/storage_read_after_write_same_key.md) |
 
 *Severities can be overridden via `budget.toml`.*

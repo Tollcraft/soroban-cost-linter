@@ -75,6 +75,15 @@ LL |         v.insert(0, i); //~ WARNING repeatedly growing SDK container inside
    |
    = help: accumulate values in native Rust collections first, then batch host operations or convert to SDK containers once after the loop; pre-size where practical
 
+warning: Map::insert inside a loop is expensive
+  --> $DIR/bytes_append_in_loop.rs:87:9
+   |
+LL |         v.insert(0, i); //~ WARNING repeatedly growing SDK container inside a loop
+   |         ^^^^^^^^^^^^^^
+   |
+   = help: accumulate mutations in memory first and write once after the loop
+   = note: `#[warn(map_insert_in_loop)]` on by default
+
 warning: repeatedly growing SDK container inside a loop
   --> $DIR/bytes_append_in_loop.rs:93:9
    |
@@ -90,6 +99,15 @@ LL |         out.extend_from_slice(chunk); //~ WARNING repeatedly growing SDK co
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
    = help: accumulate values in native Rust collections first, then batch host operations or convert to SDK containers once after the loop; pre-size where practical
+
+warning: soroban_sdk::Vec parameter could be replaced with a native Rust slice
+  --> $DIR/bytes_append_in_loop.rs:103:19
+   |
+LL | fn bad_vec_concat(a: Vec<u32>, b: &Vec<u32>) {
+   |                   ^^^^^^^^^^^
+   |
+   = help: consider using native Rust types (e.g. `&[T]`) instead of `soroban_sdk::Vec` for read-only access to reduce host-side operations
+   = note: `#[warn(vec_where_slice_could_be_used)]` on by default
 
 warning: repeatedly growing SDK container inside a loop
   --> $DIR/bytes_append_in_loop.rs:105:17
@@ -107,5 +125,13 @@ LL |         m.insert(i, i); //~ WARNING repeatedly growing SDK container inside
    |
    = help: accumulate values in native Rust collections first, then batch host operations or convert to SDK containers once after the loop; pre-size where practical
 
-warning: 13 warnings emitted
+warning: Map::insert inside a loop is expensive
+  --> $DIR/bytes_append_in_loop.rs:111:9
+   |
+LL |         m.insert(i, i); //~ WARNING repeatedly growing SDK container inside a loop
+   |         ^^^^^^^^^^^^^^
+   |
+   = help: accumulate mutations in memory first and write once after the loop
+
+warning: 16 warnings emitted
 

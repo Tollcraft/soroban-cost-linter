@@ -1,0 +1,43 @@
+warning: host container constructed inside a loop
+  --> $DIR/host_container_construction_in_loop.rs:49:22
+   |
+LL |         let _bytes = Bytes::new();
+   |                      ^^^^^^^^^^^^
+   |
+   = help: hoist the container out of the loop or clear and reuse it instead of allocating a new one per iteration
+   = note: `#[warn(host_container_construction_in_loop)]` on by default
+
+warning: host container constructed inside a loop
+  --> $DIR/host_container_construction_in_loop.rs:50:20
+   |
+LL |         let _vec = Vec::new();
+   |                    ^^^^^^^^^^
+   |
+   = help: hoist the container out of the loop or clear and reuse it instead of allocating a new one per iteration
+
+warning: host container constructed inside a loop
+  --> $DIR/host_container_construction_in_loop.rs:51:20
+   |
+LL |         let _map = Map::new();
+   |                    ^^^^^^^^^^
+   |
+   = help: hoist the container out of the loop or clear and reuse it instead of allocating a new one per iteration
+
+warning: host container constructed inside a loop
+  --> $DIR/host_container_construction_in_loop.rs:59:20
+   |
+LL |         let _vec = Vec::new();
+   |                    ^^^^^^^^^^
+   |
+   = help: hoist the container out of the loop or clear and reuse it instead of allocating a new one per iteration
+
+warning: host container constructed inside a loop
+  --> $DIR/host_container_construction_in_loop.rs:68:20
+   |
+LL |         let _map = Map::new();
+   |                    ^^^^^^^^^^
+   |
+   = help: hoist the container out of the loop or clear and reuse it instead of allocating a new one per iteration
+
+warning: 5 warnings emitted
+

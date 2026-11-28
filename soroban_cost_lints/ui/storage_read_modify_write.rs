@@ -5,7 +5,8 @@
     loop_invariant_storage_access,
     soroban_storage_in_loop,
     unbounded_input_loop,
-    soroban_redundant_storage_read
+    soroban_redundant_storage_read,
+    storage_read_after_write_same_key
 )]
 
 pub mod soroban_sdk {

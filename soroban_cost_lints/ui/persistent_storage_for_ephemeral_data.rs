@@ -8,7 +8,8 @@
     soroban_storage_in_loop,
     unbounded_input_loop,
     unwrap_on_storage_get,
-    discarded_storage_read
+    discarded_storage_read,
+    storage_read_after_write_same_key
 )]
 
 pub mod soroban_sdk {
