@@ -3,7 +3,8 @@
     storage_write_without_read,
     discarded_storage_read,
     dead_code,
-    unused_variables
+    unused_variables,
+    storage_read_after_write_same_key
 )]
 
 pub mod soroban_sdk {

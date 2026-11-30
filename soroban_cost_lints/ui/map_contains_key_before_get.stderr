@@ -1,0 +1,19 @@
+warning: contains_key probe followed by get on the same map key
+  --> $DIR/map_contains_key_before_get.rs:34:20
+   |
+LL |     let _present = map.contains_key(&key);
+   |                    ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: use the Option returned by get() to test presence instead of probing the key first
+   = note: `#[warn(map_contains_key_before_get)]` on by default
+
+warning: contains_key probe followed by get on the same map key
+  --> $DIR/map_contains_key_before_get.rs:41:20
+   |
+LL |     let _present = map_b.contains_key(&key);
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: use the Option returned by get() to test presence instead of probing the key first
+
+warning: 2 warnings emitted
+

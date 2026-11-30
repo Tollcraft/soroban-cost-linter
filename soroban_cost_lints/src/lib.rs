@@ -52,12 +52,14 @@ mod excessive_vec_capacity;
 mod formatted_assert_payload;
 mod hardcoded_network_id;
 mod host_container_clone_in_loop;
+mod host_container_construction_in_loop;
 mod include_bytes_in_contract;
 mod instance_storage_write_in_loop;
 mod large_constant_array;
 mod large_value_decoded_for_one_field;
 mod ledger_context_read_in_loop;
 mod loop_invariant_storage_access;
+mod map_contains_key_before_get;
 mod map_iter_then_lookup;
 mod nested_loop_storage_access;
 mod option_wrapping_in_storage;
@@ -70,6 +72,8 @@ mod repeated_instance_write_same_key;
 mod require_auth_in_loop;
 mod soroban_redundant_storage_read;
 mod sort_in_loop;
+mod storage_has_before_get;
+mod storage_read_after_write_same_key;
 mod storage_read_modify_write;
 mod storage_write_of_unchanged_value;
 mod storage_write_without_read;
@@ -171,6 +175,11 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut LintStore)
         STRING_FROM_STR_IN_LOOP,
         VEC_REMOVE_FRONT_IN_LOOP,
         HARDCODED_NETWORK_ID,
+        TOKEN_TRANSFER_IN_LOOP,
+        HOST_CONTAINER_CONSTRUCTION_IN_LOOP,
+        MAP_CONTAINS_KEY_BEFORE_GET,
+        STORAGE_HAS_BEFORE_GET,
+        STORAGE_READ_AFTER_WRITE_SAME_KEY,
     ]);
 
     // Restored with the pass implementations 3e70958 deleted.
@@ -301,6 +310,16 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut LintStore)
     });
     lint_store.register_late_pass(|_| Box::new(string_from_str_in_loop::StringFromStrInLoop));
     lint_store.register_late_pass(|_| Box::new(vec_remove_front_in_loop::VecRemoveFrontInLoop));
+    lint_store.register_late_pass(|_| Box::new(token_transfer_in_loop::TokenTransferInLoop));
+    lint_store.register_late_pass(|_| {
+        Box::new(host_container_construction_in_loop::HostContainerConstructionInLoop)
+    });
+    lint_store
+        .register_late_pass(|_| Box::new(map_contains_key_before_get::MapContainsKeyBeforeGet));
+    lint_store.register_late_pass(|_| Box::new(storage_has_before_get::StorageHasBeforeGet));
+    lint_store.register_late_pass(|_| {
+        Box::new(storage_read_after_write_same_key::StorageReadAfterWriteSameKey)
+    });
 }
 
 // A `Host` handle is a VM-boundary object: obtaining one inside a loop pays
@@ -724,6 +743,36 @@ rustc_session::declare_lint! {
     pub HARDCODED_NETWORK_ID,
     Warn,
     "a network id or passphrase compared against a hardcoded literal"
+}
+
+rustc_session::declare_lint! {
+    pub TOKEN_TRANSFER_IN_LOOP,
+    Warn,
+    "token transfer inside a loop"
+}
+
+rustc_session::declare_lint! {
+    pub HOST_CONTAINER_CONSTRUCTION_IN_LOOP,
+    Warn,
+    "host container constructed inside a loop"
+}
+
+rustc_session::declare_lint! {
+    pub MAP_CONTAINS_KEY_BEFORE_GET,
+    Warn,
+    "contains_key probe followed by get on the same map key"
+}
+
+rustc_session::declare_lint! {
+    pub STORAGE_HAS_BEFORE_GET,
+    Warn,
+    "storage has() probe before get() of the same key"
+}
+
+rustc_session::declare_lint! {
+    pub STORAGE_READ_AFTER_WRITE_SAME_KEY,
+    Warn,
+    "storage read after writing the same key re-reads a value already available"
 }
 
 pub struct SorobanCostLints;
@@ -1165,6 +1214,36 @@ pub const LINT_METADATA: &[LintMeta] = &[
         description: "a network id or passphrase compared against a hardcoded literal",
         rationale: "A literal network id or passphrase binds the contract to one network and to the value that network had when it was written; reading it from the ledger keeps a single build correct on public, testnet and any future network instead of failing safely only on the one it was compiled against.",
     },
+    LintMeta {
+        name: "token_transfer_in_loop",
+        category: LintCategory::Compute,
+        description: "token transfer inside a loop",
+        rationale: "A token transfer crosses into another contract and writes at least two ledger entries; repeating one per iteration multiplies the most expensive operations a contract can perform.",
+    },
+    LintMeta {
+        name: "host_container_construction_in_loop",
+        category: LintCategory::Memory,
+        description: "host container constructed inside a loop",
+        rationale: "Constructing Vec, Map or Bytes inside a loop allocates a fresh host object and object-table handle on every iteration; hoisting or reusing the container avoids the churn.",
+    },
+    LintMeta {
+        name: "map_contains_key_before_get",
+        category: LintCategory::Compute,
+        description: "contains_key probe followed by get on the same map key",
+        rationale: "get() already returns Option, so probing the same key with contains_key first pays a second metered host map lookup on the hit path.",
+    },
+    LintMeta {
+        name: "storage_has_before_get",
+        category: LintCategory::Storage,
+        description: "storage has() probe before get() of the same key",
+        rationale: "A has() condition followed by get() of the same key reads the same ledger entry twice; get() already answers the presence question.",
+    },
+    LintMeta {
+        name: "storage_read_after_write_same_key",
+        category: LintCategory::Storage,
+        description: "storage read after writing the same key re-reads a value already available",
+        rationale: "Reading back a key just written re-decodes a value the contract already owns and pays a second metered ledger read; reuse the written value instead.",
+    },
 ];
 
 dylint_lint_impl! {
@@ -1238,6 +1317,11 @@ dylint_lint_impl! {
         STRING_FROM_STR_IN_LOOP,
         VEC_REMOVE_FRONT_IN_LOOP,
         HARDCODED_NETWORK_ID,
+        TOKEN_TRANSFER_IN_LOOP,
+        HOST_CONTAINER_CONSTRUCTION_IN_LOOP,
+        MAP_CONTAINS_KEY_BEFORE_GET,
+        STORAGE_HAS_BEFORE_GET,
+        STORAGE_READ_AFTER_WRITE_SAME_KEY,
     ]
 }
 

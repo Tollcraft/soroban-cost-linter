@@ -16,3 +16,4 @@ LL |     env.storage().instance().set(&"key", &r_val); // Should Warn
    = help: storage already models absence (missing key = None); store the inner type T directly and remove the key instead of wrapping in Option
 
 warning: 2 warnings emitted
+

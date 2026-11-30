@@ -16,7 +16,7 @@
 //! allowed here so the golden pins only `string_concat_in_loop`, which is the
 //! lint #1032 is about; their own fixtures live elsewhere under `ui/`.
 
-#![allow(bytes_append_in_loop, soroban_inefficient_bytes_concat)]
+#![allow(bytes_append_in_loop, soroban_inefficient_bytes_concat, host_container_construction_in_loop)]
 
 pub mod soroban_sdk {
     pub struct Env;

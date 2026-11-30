@@ -4,7 +4,8 @@
     instance_storage_for_unbounded_data,
     loop_invariant_storage_access,
     soroban_storage_in_loop,
-    unbounded_input_loop
+    unbounded_input_loop,
+    storage_read_after_write_same_key
 )]
 
 pub mod soroban_sdk {

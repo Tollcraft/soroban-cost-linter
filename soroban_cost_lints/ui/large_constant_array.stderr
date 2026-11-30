@@ -28,3 +28,4 @@ LL |     let _c: [u32; 1200] = [0; 1200]; // 1200 * 4 = 4800 > 4096, Above thres
    = help: consider using host-managed `Bytes` or persistent storage for large data
 
 warning: 3 warnings emitted
+

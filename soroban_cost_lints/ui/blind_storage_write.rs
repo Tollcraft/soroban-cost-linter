@@ -1,3 +1,5 @@
+#![allow(storage_read_after_write_same_key)]
+
 pub mod soroban_sdk {
     pub struct Env;
     impl Clone for Env {

@@ -1,4 +1,4 @@
-#![allow(dead_code, unused_variables)]
+#![allow(dead_code, unused_variables, storage_read_after_write_same_key)]
 
 mod soroban_sdk {
     pub struct Env;

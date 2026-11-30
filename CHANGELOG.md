@@ -24,6 +24,10 @@ and this project adheres to Semantic Versioning.
 
 ### Added
 
+- New lint `host_container_construction_in_loop` detecting `Vec::new`, `Map::new` and `Bytes::new` calls on Soroban SDK containers inside loops.
+- New lint `map_contains_key_before_get` detecting a `contains_key` probe immediately followed by a `get` of the same key on the same Soroban `Map`.
+- New lint `storage_has_before_get` detecting a storage `has()` probe in an `if` condition or `match` guard that guards a `get()` of the same accessor and key.
+- New lint `storage_read_after_write_same_key` detecting the first `get` of a storage key after that key was written in the same function body.
 - New lint `bytes_comparison_via_allocvec` detecting `==`/`!=` on two `Bytes::to_allocvec()` conversions, which copies both host values into guest memory for one comparison.
 - New lint `formatted_assert_payload` detecting `assert!`, `debug_assert!`, `assert_eq!` and `assert_ne!` calls with formatted failure messages, which pull `core::fmt` into the contract.
 - New lint `string_from_str_in_loop` detecting repeated `String::from_str` calls on a literal or `const` inside loops.

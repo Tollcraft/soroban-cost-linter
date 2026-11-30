@@ -12,3 +12,4 @@ LL | #![warn(large_constant_array)]
    |         ^^^^^^^^^^^^^^^^^^^^
 
 warning: 1 warning emitted
+

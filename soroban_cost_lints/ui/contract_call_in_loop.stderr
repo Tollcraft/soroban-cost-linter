@@ -11,9 +11,18 @@ warning: cross-contract call inside a loop
   --> $DIR/contract_call_in_loop.rs:63:17
    |
 LL |         let _ = env.try_invoke_contract::<()>(&addr, &sym, ()); // Should Warn
-   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
    = help: add a bulk endpoint on the callee contract, or hoist this call out of the loop if its result is invariant across iterations
+
+warning: cross-contract call result discarded
+  --> $DIR/contract_call_in_loop.rs:63:17
+   |
+LL |         let _ = env.try_invoke_contract::<()>(&addr, &sym, ()); // Should Warn
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: a cross-contract invocation pays for a full host dispatch, its own metered execution, and converting the return value back across the boundary; if the call is made for its side effect and the return value is not needed, bind it to a named variable (e.g. `let _result = ...`) or silence this lint with `#[allow(cross_contract_result_discarded)]`
+   = note: `#[warn(cross_contract_result_discarded)]` on by default
 
 warning: cross-contract call inside a loop
   --> $DIR/contract_call_in_loop.rs:72:21
@@ -22,6 +31,14 @@ LL |         let _: () = env.invoke_contract(&addr, &sym, ()); // Should Warn
    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
    = help: add a bulk endpoint on the callee contract, or hoist this call out of the loop if its result is invariant across iterations
+
+warning: cross-contract call result discarded
+  --> $DIR/contract_call_in_loop.rs:106:13
+   |
+LL |     let _ = env.try_invoke_contract::<()>(&addr, &sym, ()); // Good — outside any loop
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: a cross-contract invocation pays for a full host dispatch, its own metered execution, and converting the return value back across the boundary; if the call is made for its side effect and the return value is not needed, bind it to a named variable (e.g. `let _result = ...`) or silence this lint with `#[allow(cross_contract_result_discarded)]`
 
 warning: cross-contract call inside a loop
   --> $DIR/contract_call_in_loop.rs:125:21
@@ -40,5 +57,5 @@ LL |         env.host().invoke_contract(); // Should Warn (host_in_loop)
    = help: consider moving the Host usage outside the loop if possible
    = note: `#[warn(host_in_loop)]` on by default
 
-warning: 5 warnings emitted
+warning: 7 warnings emitted
 

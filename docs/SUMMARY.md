@@ -87,6 +87,12 @@
   * [formatted\_assert\_payload](lints/formatted_assert_payload.md)
   * [string\_from\_str\_in\_loop](lints/string_from_str_in_loop.md)
   * [vec\_remove\_front\_in\_loop](lints/vec_remove_front_in_loop.md)
+  * [hardcoded\_network\_id](lints/hardcoded_network_id.md)
+  * [token\_transfer\_in\_loop](lints/token_transfer_in_loop.md)
+  * [host\_container\_construction\_in\_loop](lints/host_container_construction_in_loop.md)
+  * [map\_contains\_key\_before\_get](lints/map_contains_key_before_get.md)
+  * [storage\_has\_before\_get](lints/storage_has_before_get.md)
+  * [storage\_read\_after\_write\_same\_key](lints/storage_read_after_write_same_key.md)
 
 ## Branding
 

@@ -1,0 +1,27 @@
+warning: storage read after writing the same key re-reads a value already available
+  --> $DIR/storage_read_after_write_same_key.rs:55:31
+   |
+LL |     let _again: Option<u32> = storage.get(&key);
+   |                               ^^^^^^^^^^^^^^^^^
+   |
+   = help: reuse the value passed to set() instead of reading the key again
+   = note: `#[warn(storage_read_after_write_same_key)]` on by default
+
+warning: storage read after writing the same key re-reads a value already available
+  --> $DIR/storage_read_after_write_same_key.rs:63:35
+   |
+LL |         let _again: Option<u32> = storage.get(&key);
+   |                                   ^^^^^^^^^^^^^^^^^
+   |
+   = help: reuse the value passed to set() instead of reading the key again
+
+warning: storage read after writing the same key re-reads a value already available
+  --> $DIR/storage_read_after_write_same_key.rs:71:31
+   |
+LL |     let _first: Option<u32> = storage.get(&key);
+   |                               ^^^^^^^^^^^^^^^^^
+   |
+   = help: reuse the value passed to set() instead of reading the key again
+
+warning: 3 warnings emitted
+

@@ -1,0 +1,19 @@
+warning: storage has() probe before get() of the same key
+  --> $DIR/storage_has_before_get.rs:59:8
+   |
+LL |     if storage.has(&key) {
+   |        ^^^^^^^^^^^^^^^^^
+   |
+   = help: get() already returns Option: use its result to test presence instead of reading the key twice
+   = note: `#[warn(storage_has_before_get)]` on by default
+
+warning: storage has() probe before get() of the same key
+  --> $DIR/storage_has_before_get.rs:68:14
+   |
+LL |         _ if storage.has(&key) => {
+   |              ^^^^^^^^^^^^^^^^^
+   |
+   = help: get() already returns Option: use its result to test presence instead of reading the key twice
+
+warning: 2 warnings emitted
+
