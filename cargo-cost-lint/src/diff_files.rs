@@ -219,6 +219,25 @@ mod tests {
     }
 
     #[test]
+    fn test_filter_files_by_changed_exact_subset() {
+        let root = PathBuf::from("/workspace");
+        let files = vec!["src/lib.rs".to_string(), "src/other.rs".to_string()];
+        let changed = vec!["src/lib.rs".to_string()];
+
+        let filtered = filter_files_by_changed(&files, &changed, &root);
+        assert_eq!(filtered, vec!["src/lib.rs".to_string()]);
+    }
+
+    #[test]
+    fn test_is_file_changed_absolute_finding_matches_relative_change() {
+        let root = Path::new("/workspace");
+        let changed = vec!["src/lib.rs".to_string()];
+
+        assert!(is_file_changed("/workspace/src/lib.rs", &changed, root));
+        assert!(!is_file_changed("/workspace/src/other.rs", &changed, root));
+    }
+
+    #[test]
     fn workspace_same_basename_does_not_cross_match() {
         // Two packages both own src/lib.rs: editing A's lib.rs must never
         // un-filter B's findings (#794).
