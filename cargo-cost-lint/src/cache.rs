@@ -487,10 +487,22 @@ mod tests {
     }
 
     #[test]
+    fn test_get_cache_dir_default_exact_path() {
+        let dir = get_cache_dir(None);
+        assert_eq!(dir, PathBuf::from("./target/cost-lint-cache"));
+    }
+
+    #[test]
     fn test_get_cache_dir_custom_base() {
         let base = Path::new("/tmp/custom");
         let dir = get_cache_dir(Some(base));
         assert_eq!(dir, PathBuf::from("/tmp/custom/target/cost-lint-cache"));
+    }
+
+    #[test]
+    fn test_get_cache_dir_explicit_base() {
+        let dir = get_cache_dir(Some(Path::new("/tmp/base")));
+        assert_eq!(dir, PathBuf::from("/tmp/base/target/cost-lint-cache"));
     }
 
     #[test]
@@ -698,6 +710,12 @@ mod tests {
     }
 
     #[test]
+    fn test_clear_cache_empty_dir_returns_ok_zero() {
+        let empty_temp_dir = tempfile::tempdir().unwrap();
+        assert_eq!(clear_cache(empty_temp_dir.path()), Ok(0));
+    }
+
+    #[test]
     fn test_clear_cache_unlistable_dir_is_error() {
         let tmp = tempfile::tempdir().unwrap();
         // A file where a directory is expected exists but cannot be listed.
@@ -716,6 +734,22 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let result = load_cache_entry(tmp.path(), "nonexistent");
         assert!(result.is_none());
+    }
+
+    #[test]
+    fn test_load_cache_entry_missing_dir_returns_none_without_creating_dir() {
+        let missing_dir = Path::new("/nonexistent/cache");
+        assert!(!missing_dir.exists());
+        assert_eq!(load_cache_entry(missing_dir, "key"), None);
+        assert!(!missing_dir.exists());
+
+        // Also check a writable parent so a regression that calls create_dir_all
+        // inside load_cache_entry would actually create the directory and fail.
+        let tmp = tempfile::tempdir().unwrap();
+        let uncreated_dir = tmp.path().join("nonexistent").join("cache");
+        assert!(!uncreated_dir.exists());
+        assert_eq!(load_cache_entry(&uncreated_dir, "key"), None);
+        assert!(!uncreated_dir.exists());
     }
 
     #[test]
