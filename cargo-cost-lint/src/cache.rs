@@ -360,6 +360,26 @@ mod tests {
     }
 
     #[test]
+    fn test_save_cache_entry_then_load_cache_entry_round_trip() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cache_dir = tmp.path().join("cache");
+        let entry = CacheEntry {
+            key: "key".to_string(),
+            exit_code: 3,
+            stdout: "cached lint output\n".to_string(),
+            stderr: "cached lint error\n".to_string(),
+        };
+
+        save_cache_entry(&cache_dir, "key", &entry).unwrap();
+        let loaded = load_cache_entry(&cache_dir, "key").expect("saved entry should load");
+
+        assert_eq!(loaded.exit_code, 3);
+        assert_eq!(loaded.stdout, "cached lint output\n");
+        assert_eq!(loaded.stderr, "cached lint error\n");
+        assert_eq!(loaded, entry);
+    }
+
+    #[test]
     fn test_save_cache_entry_reports_create_dir_failure() {
         let tmp = tempfile::tempdir().unwrap();
         let blocker = tmp.path().join("blocker");
