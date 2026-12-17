@@ -134,6 +134,17 @@ soroban_storage_in_loop = "deny"
     }
 
     #[test]
+    fn empty_config_file_equals_default_budget_config() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("budget.toml");
+        write_file(&path, "");
+
+        let config = BudgetConfig::from_file_validated(&path, KNOWN_LINTS).unwrap();
+        assert_eq!(config, BudgetConfig::default());
+        assert_eq!(config.lints, None);
+    }
+
+    #[test]
     fn from_file_validated_rejects_unknown_lint_name() {
         let dir = tempdir().unwrap();
         let path = dir.path().join("budget.toml");

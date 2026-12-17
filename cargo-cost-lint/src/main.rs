@@ -1521,6 +1521,20 @@ mod tests {
     }
 
     #[test]
+    fn try_parse_budget_config_falls_back_for_not_toml_input() {
+        let dir = std::env::temp_dir().join("cost_lint_test_lenient_not_toml");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("budget.toml");
+        fs::write(&path, "this is not toml").unwrap();
+
+        let result = try_parse_budget_config(&path.to_string_lossy());
+        assert_eq!(result, Ok(Vec::<String>::new()));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn try_parse_budget_config_uses_safe_defaults_for_empty_file() {
         let dir = std::env::temp_dir().join("cost_lint_test_lenient_empty");
         let _ = fs::remove_dir_all(&dir);
