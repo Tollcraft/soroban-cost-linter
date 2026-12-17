@@ -532,6 +532,73 @@ mod tests {
     }
 
     #[test]
+    fn test_deterministic_hasher_new_seeds_the_offset_basis() {
+        // #1170 boundary case: `new` takes no arguments, so the claim it pins is
+        // the seed itself. The length-only test above passes for any 16-hex
+        // value, so the exact FNV-1a offset basis is asserted here: re-seeding
+        // `new` silently changes every cache key on disk.
+        let fresh = DeterministicHasher::new();
+        assert_eq!(fresh.finish_hex(), "cbf29ce484222325");
+        assert_eq!(
+            DeterministicHasher::new().finish_hex(),
+            fresh.finish_hex(),
+            "new() must be value-deterministic across calls"
+        );
+
+        // `Default` is derived, so it seeds zero, not the offset basis. The two
+        // constructors are deliberately different values; if `new` ever becomes
+        // `Default::default()` every cached entry filename changes.
+        assert_eq!(
+            DeterministicHasher::default().finish_hex(),
+            "0000000000000000"
+        );
+        assert_ne!(
+            DeterministicHasher::default().finish_hex(),
+            fresh.finish_hex(),
+            "new() must not collapse to the derived Default seed"
+        );
+
+        // Non-boundary case: a representative lint-name input moves the state.
+        let mut written = DeterministicHasher::new();
+        written.write_str("soroban_storage_in_loop");
+        assert_ne!(written.finish_hex(), fresh.finish_hex());
+    }
+
+    #[test]
+    fn test_deterministic_hasher_write_str_empty_input_is_identity() {
+        // #1172 boundary case: the empty string must complete without panicking
+        // and must not touch the state, because `CacheKey::compute_hash` emits
+        // literal separators between fields and empty field values. If an empty
+        // write were counted as one round, two keys differing only in an empty
+        // `Vec` field would collide.
+        let baseline = DeterministicHasher::new().finish_hex();
+
+        let mut empty = DeterministicHasher::new();
+        empty.write_str("");
+        assert_eq!(empty.finish_hex(), baseline);
+
+        let mut repeated = DeterministicHasher::new();
+        for _ in 0..8 {
+            repeated.write_str("");
+        }
+        assert_eq!(repeated.finish_hex(), baseline);
+
+        // Non-boundary case: `write_str` is exactly `write_bytes` over the
+        // UTF-8 encoding, so the two entry points stay interchangeable.
+        let mut via_str = DeterministicHasher::new();
+        via_str.write_str("budget.toml");
+        let mut via_bytes = DeterministicHasher::new();
+        via_bytes.write_bytes(b"budget.toml");
+        assert_eq!(via_str.finish_hex(), via_bytes.finish_hex());
+
+        // A NUL byte is data, not a terminator: it must move the state away
+        // from the empty-input boundary.
+        let mut with_nul = DeterministicHasher::new();
+        with_nul.write_str("\0");
+        assert_ne!(with_nul.finish_hex(), baseline);
+    }
+
+    #[test]
     fn test_cache_key_hash_contains_all_fields() {
         let key1 = CacheKey {
             linter_version: "1.0.0".to_string(),
