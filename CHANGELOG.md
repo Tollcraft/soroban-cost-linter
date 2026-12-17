@@ -24,6 +24,7 @@ and this project adheres to Semantic Versioning.
 
 ### Added
 
+- New lint `vec_index_in_loop` detecting a `for` loop that reads a `soroban_sdk::Vec` through `get`/`get_unchecked` with its own loop variable, which pays one metered host call per element.
 - New lint `host_container_construction_in_loop` detecting `Vec::new`, `Map::new` and `Bytes::new` calls on Soroban SDK containers inside loops.
 - New lint `map_contains_key_before_get` detecting a `contains_key` probe immediately followed by a `get` of the same key on the same Soroban `Map`.
 - New lint `storage_has_before_get` detecting a storage `has()` probe in an `if` condition or `match` guard that guards a `get()` of the same accessor and key.

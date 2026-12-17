@@ -66,6 +66,7 @@ See the [Cost Rationale](../cost_rationale.md) page for a full explanation of So
 | [`vec_remove_front_in_loop`](vec_remove_front_in_loop.md) | `warn` | Vec::remove(0) inside a loop |
 | [`token_transfer_in_loop`](token_transfer_in_loop.md) | `warn` | token transfer inside a loop |
 | [`map_contains_key_before_get`](map_contains_key_before_get.md) | `warn` | contains_key probe followed by get on the same map key |
+| [`vec_index_in_loop`](vec_index_in_loop.md) | `warn` | indexing a Soroban Vec by its own loop variable inside the loop |
 
 ## Memory
 

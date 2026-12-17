@@ -1,4 +1,14 @@
-#![allow(dead_code, unused_variables)]
+#![allow(
+    dead_code,
+    unused_variables,
+    // The fixture reads its `Vec` through indexed access, which is the shape
+    // `vec_where_slice_could_be_used` also targets; silencing it here keeps the
+    // golden a record of this lint alone.
+    vec_where_slice_could_be_used,
+    // `good_mutated` grows the collection to exercise this lint's mutation
+    // exemption, which is `bytes_append_in_loop`'s own subject.
+    bytes_append_in_loop,
+)]
 
 pub mod soroban_sdk {
     pub mod vec {
