@@ -103,7 +103,24 @@ else
     RESPONSE="{\"commit\":{\"committer\":{\"date\":\"${NIGHTLY_DATE}T00:00:00Z\"}}}"
   fi
 
-  # Try jq first, then python3 as fallback
+  # Try jq first, then python3, then a sed pattern that has to stand on its own: a
+  # minimal container may have neither interpreter. The body it must read is not
+  # always GitHub's pretty-printed JSON either — when the API is unreachable, the
+  # placeholder above is written on one line. A pattern that requires the space in
+  # `"committer": {`, or that matches a line range, finds nothing in that placeholder
+  # and reports a healthy rev as "Invalid or unreachable clippy_utils rev".
+  #
+  # `tr -d '\n\r'` flattens the body so the object is matched regardless of
+  # formatting; `[[:space:]]*` accepts both `"key": value` and `"key":value`; and
+  # anchoring on `committer` (rather than taking the first `date` in the body) is
+  # deliberate, because `commit.author` comes first in a real response and its date is
+  # not the one compared against the nightly. BSD and GNU sed both get `[{]` as a
+  # literal brace, which avoids ERE interval ambiguity.
+  extract_committer_date() {
+    printf '%s' "$1" | tr -d '\n\r' \
+      | sed -nE 's/.*"committer"[[:space:]]*:[[:space:]]*[{][^}]*"date"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p'
+  }
+
   COMMIT_DATE=""
   if command -v jq &>/dev/null; then
     COMMIT_DATE=$(echo "$RESPONSE" | jq -r '.commit.committer.date' 2>/dev/null | cut -d'T' -f1)
@@ -114,7 +131,7 @@ else
     fi
   fi
   if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
-    COMMIT_DATE=$(echo "$RESPONSE" | sed -n '/"committer": {/,/}/ s/.*"date": "\([^"]*\)".*/\1/p' | head -n 1 | cut -d'T' -f1)
+    COMMIT_DATE=$(extract_committer_date "$RESPONSE" | head -n 1 | cut -d'T' -f1)
   fi
 
   if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
