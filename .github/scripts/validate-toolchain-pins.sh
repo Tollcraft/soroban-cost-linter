@@ -25,10 +25,19 @@ FAILED=0
 # ---- Check every file that hardcodes the nightly string ----
 check_nightly_in_file() {
   local file="$1"
+  if [ ! -f "$file" ]; then
+    echo "::error file=$file::Guarded file ${file} is missing; it must exist and carry the nightly pin (expected ${CANONICAL_NIGHTLY})."
+    FAILED=1
+    return
+  fi
   local matches
   matches=$(grep -oE 'nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}' "$file" | sort -u || true)
   if [ -z "$matches" ]; then
-    echo "::warning file=$file::No nightly version found in $file (expected ${CANONICAL_NIGHTLY})"
+    # A guarded file with no pin cannot drift, which is exactly the failure this
+    # guard exists to catch: the pin was deleted rather than updated. Warning
+    # here let a removed pin pass, so an omission is an error like any mismatch.
+    echo "::error file=$file::No nightly toolchain pin found in ${file} (expected ${CANONICAL_NIGHTLY}). Re-add the pin, or drop ${file} from check_nightly_in_file if it should no longer be guarded."
+    FAILED=1
     return
   fi
   local FAILED_LOCAL=0
@@ -95,46 +104,60 @@ else
   fi
 
   RESPONSE=""
-  if [ -n "$API_STATUS" ] && [ "$API_STATUS" = "200" ] && [ -f "$API_RESPONSE_FILE" ]; then
+  if [ "$API_STATUS" = "200" ] && [ -f "$API_RESPONSE_FILE" ]; then
     RESPONSE=$(cat "$API_RESPONSE_FILE")
-  fi
-  if [ -z "$RESPONSE" ]; then
+  elif [ "$API_STATUS" = "404" ] || [ "$API_STATUS" = "422" ]; then
+    # GitHub answered and says the rev is not in rust-lang/rust-clippy. That is
+    # a configuration error rather than an outage: nobody can build this pin, so
+    # the drift guard has to say so instead of waving it through.
+    echo "::error file=soroban_cost_lints/Cargo.toml::clippy_utils rev ${CLIPPY_REV} does not exist in rust-lang/rust-clippy (HTTP ${API_STATUS}). Update the rev in soroban_cost_lints/Cargo.toml to a commit from ${CANONICAL_NIGHTLY}."
+    FAILED=1
+  else
+    # Rate limits (403), auth failures and unreachable networks are not this
+    # repository's problem, so the date check is skipped. It must not be fed a
+    # fabricated date to compare against: that reported "within 3 days" without
+    # having looked at anything.
     echo "::warning file=soroban_cost_lints/Cargo.toml::Could not verify clippy_utils rev ${CLIPPY_REV} against api.github.com (HTTP ${API_STATUS:-unreachable}); skipping date check"
-    RESPONSE="{\"commit\":{\"committer\":{\"date\":\"${NIGHTLY_DATE}T00:00:00Z\"}}}"
   fi
 
   # Try jq first, then python3, then a sed pattern that has to stand on its own: a
-  # minimal container may have neither interpreter. The body it must read is not
-  # always GitHub's pretty-printed JSON either — when the API is unreachable, the
-  # placeholder above is written on one line. A pattern that requires the space in
-  # `"committer": {`, or that matches a line range, finds nothing in that placeholder
-  # and reports a healthy rev as "Invalid or unreachable clippy_utils rev".
+  # minimal container may have neither interpreter. Only run when there is a body
+  # to parse: under `set -e` a parser fed an empty body exits non-zero and aborts
+  # the whole script, which turned the "skip the date check" path above into an
+  # unannotated exit 1 whenever api.github.com rate-limits the runner.
   #
   # `tr -d '\n\r'` flattens the body so the object is matched regardless of
-  # formatting; `[[:space:]]*` accepts both `"key": value` and `"key":value`; and
-  # anchoring on `committer` (rather than taking the first `date` in the body) is
-  # deliberate, because `commit.author` comes first in a real response and its date is
-  # not the one compared against the nightly. BSD and GNU sed both get `[{]` as a
-  # literal brace, which avoids ERE interval ambiguity.
+  # formatting (both pretty-printed GitHub JSON and single-line proxy responses);
+  # `[[:space:]]*` accepts both `"key": value` and `"key":value`; and anchoring on
+  # `committer` (rather than taking the first `date` in the body) is deliberate,
+  # because `commit.author` comes first in a real response and its date is not the
+  # one compared against the nightly. BSD and GNU sed both get `[{]` as a literal
+  # brace, which avoids ERE interval ambiguity.
   extract_committer_date() {
     printf '%s' "$1" | tr -d '\n\r' \
       | sed -nE 's/.*"committer"[[:space:]]*:[[:space:]]*[{][^}]*"date"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p'
   }
 
   COMMIT_DATE=""
-  if command -v jq &>/dev/null; then
-    COMMIT_DATE=$(echo "$RESPONSE" | jq -r '.commit.committer.date' 2>/dev/null | cut -d'T' -f1)
-  fi
-  if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
-    if command -v python3 &>/dev/null; then
-      COMMIT_DATE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin)['commit']['committer']['date'].split('T')[0])" 2>/dev/null)
+  if [ -n "$RESPONSE" ]; then
+    if command -v jq &>/dev/null; then
+      COMMIT_DATE=$(echo "$RESPONSE" | jq -r '.commit.committer.date' 2>/dev/null | cut -d'T' -f1 || true)
+    fi
+    if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
+      if command -v python3 &>/dev/null; then
+        COMMIT_DATE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin)['commit']['committer']['date'].split('T')[0])" 2>/dev/null || true)
+      fi
+    fi
+    if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
+      COMMIT_DATE=$(extract_committer_date "$RESPONSE" | head -n 1 | cut -d'T' -f1 || true)
     fi
   fi
-  if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
-    COMMIT_DATE=$(extract_committer_date "$RESPONSE" | head -n 1 | cut -d'T' -f1)
-  fi
 
-  if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
+  if [ -z "$RESPONSE" ]; then
+    # Already accounted for above: either the rev was reported missing (FAILED)
+    # or api.github.com could not be consulted (warning). Nothing to compare.
+    :
+  elif [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
     echo "::error file=soroban_cost_lints/Cargo.toml::Invalid or unreachable clippy_utils rev ${CLIPPY_REV}. Update the rev in soroban_cost_lints/Cargo.toml."
     FAILED=1
   else

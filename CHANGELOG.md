@@ -9,6 +9,7 @@ and this project adheres to Semantic Versioning.
 
 ### Fixed
 
+- `unbounded_recursion` no longer reports a recursive cycle whose call sites live in test code (`#[test]` functions or anything under `#[cfg(test)]`), matching the exemption `formatted_panic_payload` already makes.
 - `string_concat_in_loop` now sees a byte buffer grow through a path call such as `Vec::append(&mut bytes, &mut piece)`, `Vec::push(&mut bytes, b)` or `<Vec<u8> as Extend<u8>>::extend(&mut bytes, ..)`, matching the method-call form, and treats `Vec::clear(&mut bytes)` as a reset like `bytes.clear()`.
 - `unwrap_on_storage_get` now also flags the UFCS spelling `Instance::get(&storage, &key).unwrap()`, matching the method-call form.
 - `unbounded_input_loop` now identifies caller-sized collections by exact Soroban
@@ -21,7 +22,8 @@ and this project adheres to Semantic Versioning.
 - `generate-lint-docs` now rejects unknown flags (such as a mistyped `--chek`) and a `--workspace-root` with no value, exiting non-zero instead of rewriting the docs or falling back to the current directory.
 - `cargo-cost-lint --config <DIR>` now errors when the path is a directory instead of silently ignoring it.
 - `cargo-cost-lint --clear-cache --quiet` no longer prints the success line.
-- `validate-toolchain-pins.sh` now reads the `clippy_utils` commit date through its `sed` fallback when neither `jq` nor `python3` is installed. The fallback required GitHub's pretty-printed `"committer": {` spacing and matched a line range, so on a machine with no JSON interpreter it could not parse the one-line placeholder the script itself substitutes when api.github.com is unreachable, and reported a valid pin as `Invalid or unreachable clippy_utils rev`.
+- `validate-toolchain-pins.sh` now exits 1 when a guarded file carries no nightly pin, or is missing altogether, instead of warning and passing. When `api.github.com` cannot be consulted it warns, skips the `clippy_utils` date check and still passes, instead of comparing against a date it invented; the skip path used to abort with exit 1 and no error to explain it.
+- `validate-toolchain-pins.sh` now reads the `clippy_utils` commit date through its `sed` fallback when neither `jq` nor `python3` is installed. The fallback required GitHub's pretty-printed `"committer": {` spacing and matched a line range, so on a machine with no JSON interpreter it could not parse single-line JSON responses and reported a valid pin as `Invalid or unreachable clippy_utils rev`.
 - `DEVELOPING_LINTS.md` section 5 now lists `bash .github/scripts/validate-toolchain-pins.sh` alongside the other four checks, so the guide a lint author follows matches the steps in `.github/workflows/lint.yml` and `CONTRIBUTING.md` instead of leaving the toolchain-pin guard to fail only in CI.
 
 ### Added

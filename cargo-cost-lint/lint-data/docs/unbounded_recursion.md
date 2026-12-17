@@ -116,6 +116,11 @@ would be switched off immediately, so the default is always "do not report".
   cross-function lints, which give up on those deliberately.
 - Recursion whose bound the analysis cannot determine. The walker's principle is
   explicit: when in doubt, stay silent.
+- Recursion that exists only in test code — inside a `#[test]` function or
+  anywhere under `#[cfg(test)]`. That code is stripped before the contract is
+  built, so its depth is never a chain cost. The exemption is decided per call
+  site, so a production cycle is still reported when a test function happens to
+  call into it.
 
 ## What is not reported
 

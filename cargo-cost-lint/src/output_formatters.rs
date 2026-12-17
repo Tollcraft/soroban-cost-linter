@@ -736,6 +736,17 @@ mod tests {
         assert_eq!(escape_github_message("100%\r\n"), "100%25%0D%0A");
     }
 
+    /// Pins `%`-before-`\n` for a payload that keeps going after the newline.
+    /// Measured: escaping `%` last fails `test_escape_github_message_newline`,
+    /// `..._carriage_return` and `..._all_special` too, so the ordering already
+    /// has coverage. This is the shape they miss -- `%0A` followed by more text,
+    /// where the re-escape lands mid-string (`50%25%250Anext`) rather than at a
+    /// boundary.
+    #[test]
+    fn test_escape_github_message_percent_then_newline() {
+        assert_eq!(escape_github_message("50%\nnext"), "50%25%0Anext");
+    }
+
     #[test]
     fn test_escape_github_message_no_special() {
         assert_eq!(escape_github_message("hello world"), "hello world");

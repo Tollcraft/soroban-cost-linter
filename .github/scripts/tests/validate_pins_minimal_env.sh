@@ -129,22 +129,29 @@ EOF
     fi
     # Each case has to reach the branch it is meant to exercise; otherwise the fixture
     # shape is never parsed and the assertion below proves nothing.
-    if [ "$fixture" = "none" ] && ! grep -qF 'skipping date check' "$out"; then
-        fail "$name: expected the unreachable-API placeholder path, but the script read a response"
-    fi
-    if [ "$fixture" != "none" ] && grep -qF 'skipping date check' "$out"; then
-        fail "$name: the stubbed response was not read, so $fixture was never parsed"
-    fi
-    if ! grep -qF "is within 3 days of nightly ${NIGHTLY_DATE}" "$out"; then
-        sed 's/^/    /' "$out" >&2
-        fail "$name: expected the ${NIGHTLY_DATE} committer date to be read and accepted"
+    if [ "$fixture" = "none" ]; then
+        if ! grep -qF 'skipping date check' "$out"; then
+            fail "$name: expected the unreachable-API skip path, but the script read a response"
+        fi
+        if ! grep -qF 'All toolchain pin checks passed.' "$out"; then
+            sed 's/^/    /' "$out" >&2
+            fail "$name: expected the guard to skip the date check and finish green"
+        fi
+    else
+        if grep -qF 'skipping date check' "$out"; then
+            fail "$name: the stubbed response was not read, so $fixture was never parsed"
+        fi
+        if ! grep -qF "is within 3 days of nightly ${NIGHTLY_DATE}" "$out"; then
+            sed 's/^/    /' "$out" >&2
+            fail "$name: expected the ${NIGHTLY_DATE} committer date to be read and accepted"
+        fi
     fi
     pass "$name"
 }
 
-# No curl at all: the script must fall back to the compact placeholder it writes
-# itself, which is the shape the previous sed tier could not parse.
-run_case "no_curl_compact_placeholder" none
+# No curl at all: the script must warn, skip the date check and still finish green
+# without jq or python3 installed.
+run_case "no_curl_skips_date_check" none
 
 # A 200 response in the shape api.github.com actually returns.
 run_case "stub_curl_pretty_response" "$PRETTY_BODY"
