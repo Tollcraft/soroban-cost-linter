@@ -2481,6 +2481,40 @@ mod tests {
     }
 
     #[test]
+    fn parse_workspace_members_bad_json_error_message() {
+        let err = parse_workspace_members_from_metadata(b"not json").unwrap_err();
+        assert!(
+            err.contains("Failed to parse `cargo metadata` JSON"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn parse_workspace_members_without_packages_empty_members() {
+        let err = parse_workspace_members_from_metadata(b"{\"workspace_members\":[]}").unwrap_err();
+        assert!(
+            err.contains("missing `packages`"),
+            "unexpected error: {err}"
+        );
+        assert_eq!(err, "Error: `cargo metadata` missing `packages` array");
+    }
+
+    #[test]
+    fn parse_workspace_members_filters_alpha_beta_to_beta() {
+        let json = r#"{
+            "packages": [
+                {"name": "alpha", "id": "path+file:///crates/alpha#0.1.0"},
+                {"name": "beta", "id": "path+file:///crates/beta#0.1.0"}
+            ],
+            "workspace_members": [
+                "path+file:///crates/beta#0.1.0"
+            ]
+        }"#;
+        let result = parse_workspace_members_from_metadata(json.as_bytes());
+        assert_eq!(result, Ok(vec!["beta".to_string()]));
+    }
+
+    #[test]
     fn parse_workspace_members_empty_packages() {
         let json = r#"{
             "packages": [],

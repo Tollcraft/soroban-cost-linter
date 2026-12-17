@@ -481,6 +481,17 @@ mod tests {
     }
 
     #[test]
+    fn test_compute_source_hash_empty_dir_deterministic() {
+        let empty_temp_dir = tempfile::tempdir().unwrap();
+        let first = compute_source_hash(empty_temp_dir.path(), None);
+        let second = compute_source_hash(empty_temp_dir.path(), None);
+
+        assert_eq!(first, Ok("cbf29ce484222325".to_string()));
+        assert_eq!(second, Ok("cbf29ce484222325".to_string()));
+        assert_eq!(first, second);
+    }
+
+    #[test]
     fn test_get_cache_dir_default() {
         let dir = get_cache_dir(None);
         assert!(dir.ends_with("target/cost-lint-cache"));
