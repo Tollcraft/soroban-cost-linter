@@ -22,7 +22,7 @@ and this project adheres to Semantic Versioning.
 - `generate-lint-docs` now rejects unknown flags (such as a mistyped `--chek`) and a `--workspace-root` with no value, exiting non-zero instead of rewriting the docs or falling back to the current directory.
 - `cargo-cost-lint --config <DIR>` now errors when the path is a directory instead of silently ignoring it.
 - `cargo-cost-lint --clear-cache --quiet` no longer prints the success line.
-- `validate-toolchain-pins.sh` now exits 1 when a guarded file carries no nightly pin, or is missing altogether, instead of warning and passing, and it no longer compares the `clippy_utils` rev against the nightly date when `api.github.com` could not be reached.
+- `validate-toolchain-pins.sh` now exits 1 when a guarded file carries no nightly pin, or is missing altogether, instead of warning and passing. When `api.github.com` cannot be consulted it warns, skips the `clippy_utils` date check and still passes, instead of comparing against a date it invented; the skip path used to abort with exit 1 and no error to explain it.
 
 ### Added
 
