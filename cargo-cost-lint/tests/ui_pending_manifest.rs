@@ -36,8 +36,6 @@ const MANIFEST: &[&str] = &[
     "temporary_storage_for_persistent_data.stderr",
     "u128_where_u64_suffices.rs",
     "u128_where_u64_suffices.stderr",
-    "vec_index_in_loop.rs",
-    "vec_index_in_loop.stderr",
 ];
 
 /// Collect every file (not directory) directly under `ui_pending/`, returning

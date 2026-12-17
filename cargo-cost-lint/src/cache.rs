@@ -360,6 +360,26 @@ mod tests {
     }
 
     #[test]
+    fn test_save_cache_entry_then_load_cache_entry_round_trip() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cache_dir = tmp.path().join("cache");
+        let entry = CacheEntry {
+            key: "key".to_string(),
+            exit_code: 3,
+            stdout: "cached lint output\n".to_string(),
+            stderr: "cached lint error\n".to_string(),
+        };
+
+        save_cache_entry(&cache_dir, "key", &entry).unwrap();
+        let loaded = load_cache_entry(&cache_dir, "key").expect("saved entry should load");
+
+        assert_eq!(loaded.exit_code, 3);
+        assert_eq!(loaded.stdout, "cached lint output\n");
+        assert_eq!(loaded.stderr, "cached lint error\n");
+        assert_eq!(loaded, entry);
+    }
+
+    #[test]
     fn test_save_cache_entry_reports_create_dir_failure() {
         let tmp = tempfile::tempdir().unwrap();
         let blocker = tmp.path().join("blocker");
@@ -461,9 +481,26 @@ mod tests {
     }
 
     #[test]
+    fn test_compute_source_hash_empty_dir_deterministic() {
+        let empty_temp_dir = tempfile::tempdir().unwrap();
+        let first = compute_source_hash(empty_temp_dir.path(), None);
+        let second = compute_source_hash(empty_temp_dir.path(), None);
+
+        assert_eq!(first, Ok("cbf29ce484222325".to_string()));
+        assert_eq!(second, Ok("cbf29ce484222325".to_string()));
+        assert_eq!(first, second);
+    }
+
+    #[test]
     fn test_get_cache_dir_default() {
         let dir = get_cache_dir(None);
         assert!(dir.ends_with("target/cost-lint-cache"));
+    }
+
+    #[test]
+    fn test_get_cache_dir_default_exact_path() {
+        let dir = get_cache_dir(None);
+        assert_eq!(dir, PathBuf::from("./target/cost-lint-cache"));
     }
 
     #[test]
@@ -471,6 +508,12 @@ mod tests {
         let base = Path::new("/tmp/custom");
         let dir = get_cache_dir(Some(base));
         assert_eq!(dir, PathBuf::from("/tmp/custom/target/cost-lint-cache"));
+    }
+
+    #[test]
+    fn test_get_cache_dir_explicit_base() {
+        let dir = get_cache_dir(Some(Path::new("/tmp/base")));
+        assert_eq!(dir, PathBuf::from("/tmp/base/target/cost-lint-cache"));
     }
 
     #[test]
@@ -529,6 +572,73 @@ mod tests {
         h2.write_str("ba");
 
         assert_ne!(h1.finish_hex(), h2.finish_hex());
+    }
+
+    #[test]
+    fn test_deterministic_hasher_new_seeds_the_offset_basis() {
+        // #1170 boundary case: `new` takes no arguments, so the claim it pins is
+        // the seed itself. The length-only test above passes for any 16-hex
+        // value, so the exact FNV-1a offset basis is asserted here: re-seeding
+        // `new` silently changes every cache key on disk.
+        let fresh = DeterministicHasher::new();
+        assert_eq!(fresh.finish_hex(), "cbf29ce484222325");
+        assert_eq!(
+            DeterministicHasher::new().finish_hex(),
+            fresh.finish_hex(),
+            "new() must be value-deterministic across calls"
+        );
+
+        // `Default` is derived, so it seeds zero, not the offset basis. The two
+        // constructors are deliberately different values; if `new` ever becomes
+        // `Default::default()` every cached entry filename changes.
+        assert_eq!(
+            DeterministicHasher::default().finish_hex(),
+            "0000000000000000"
+        );
+        assert_ne!(
+            DeterministicHasher::default().finish_hex(),
+            fresh.finish_hex(),
+            "new() must not collapse to the derived Default seed"
+        );
+
+        // Non-boundary case: a representative lint-name input moves the state.
+        let mut written = DeterministicHasher::new();
+        written.write_str("soroban_storage_in_loop");
+        assert_ne!(written.finish_hex(), fresh.finish_hex());
+    }
+
+    #[test]
+    fn test_deterministic_hasher_write_str_empty_input_is_identity() {
+        // #1172 boundary case: the empty string must complete without panicking
+        // and must not touch the state, because `CacheKey::compute_hash` emits
+        // literal separators between fields and empty field values. If an empty
+        // write were counted as one round, two keys differing only in an empty
+        // `Vec` field would collide.
+        let baseline = DeterministicHasher::new().finish_hex();
+
+        let mut empty = DeterministicHasher::new();
+        empty.write_str("");
+        assert_eq!(empty.finish_hex(), baseline);
+
+        let mut repeated = DeterministicHasher::new();
+        for _ in 0..8 {
+            repeated.write_str("");
+        }
+        assert_eq!(repeated.finish_hex(), baseline);
+
+        // Non-boundary case: `write_str` is exactly `write_bytes` over the
+        // UTF-8 encoding, so the two entry points stay interchangeable.
+        let mut via_str = DeterministicHasher::new();
+        via_str.write_str("budget.toml");
+        let mut via_bytes = DeterministicHasher::new();
+        via_bytes.write_bytes(b"budget.toml");
+        assert_eq!(via_str.finish_hex(), via_bytes.finish_hex());
+
+        // A NUL byte is data, not a terminator: it must move the state away
+        // from the empty-input boundary.
+        let mut with_nul = DeterministicHasher::new();
+        with_nul.write_str("\0");
+        assert_ne!(with_nul.finish_hex(), baseline);
     }
 
     #[test]
@@ -611,6 +721,12 @@ mod tests {
     }
 
     #[test]
+    fn test_clear_cache_empty_dir_returns_ok_zero() {
+        let empty_temp_dir = tempfile::tempdir().unwrap();
+        assert_eq!(clear_cache(empty_temp_dir.path()), Ok(0));
+    }
+
+    #[test]
     fn test_clear_cache_unlistable_dir_is_error() {
         let tmp = tempfile::tempdir().unwrap();
         // A file where a directory is expected exists but cannot be listed.
@@ -629,6 +745,22 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let result = load_cache_entry(tmp.path(), "nonexistent");
         assert!(result.is_none());
+    }
+
+    #[test]
+    fn test_load_cache_entry_missing_dir_returns_none_without_creating_dir() {
+        let missing_dir = Path::new("/nonexistent/cache");
+        assert!(!missing_dir.exists());
+        assert_eq!(load_cache_entry(missing_dir, "key"), None);
+        assert!(!missing_dir.exists());
+
+        // Also check a writable parent so a regression that calls create_dir_all
+        // inside load_cache_entry would actually create the directory and fail.
+        let tmp = tempfile::tempdir().unwrap();
+        let uncreated_dir = tmp.path().join("nonexistent").join("cache");
+        assert!(!uncreated_dir.exists());
+        assert_eq!(load_cache_entry(&uncreated_dir, "key"), None);
+        assert!(!uncreated_dir.exists());
     }
 
     #[test]

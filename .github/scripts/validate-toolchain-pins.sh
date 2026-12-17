@@ -120,10 +120,24 @@ else
     echo "::warning file=soroban_cost_lints/Cargo.toml::Could not verify clippy_utils rev ${CLIPPY_REV} against api.github.com (HTTP ${API_STATUS:-unreachable}); skipping date check"
   fi
 
-  # Try jq first, then python3 as fallback. Only when there is a body to parse:
-  # under `set -e` a parser fed an empty body exits non-zero and aborts the whole
-  # script, which turned the "skip the date check" path above into an unannotated
-  # exit 1 whenever api.github.com rate-limits the runner.
+  # Try jq first, then python3, then a sed pattern that has to stand on its own: a
+  # minimal container may have neither interpreter. Only run when there is a body
+  # to parse: under `set -e` a parser fed an empty body exits non-zero and aborts
+  # the whole script, which turned the "skip the date check" path above into an
+  # unannotated exit 1 whenever api.github.com rate-limits the runner.
+  #
+  # `tr -d '\n\r'` flattens the body so the object is matched regardless of
+  # formatting (both pretty-printed GitHub JSON and single-line proxy responses);
+  # `[[:space:]]*` accepts both `"key": value` and `"key":value`; and anchoring on
+  # `committer` (rather than taking the first `date` in the body) is deliberate,
+  # because `commit.author` comes first in a real response and its date is not the
+  # one compared against the nightly. BSD and GNU sed both get `[{]` as a literal
+  # brace, which avoids ERE interval ambiguity.
+  extract_committer_date() {
+    printf '%s' "$1" | tr -d '\n\r' \
+      | sed -nE 's/.*"committer"[[:space:]]*:[[:space:]]*[{][^}]*"date"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p'
+  }
+
   COMMIT_DATE=""
   if [ -n "$RESPONSE" ]; then
     if command -v jq &>/dev/null; then
@@ -135,7 +149,7 @@ else
       fi
     fi
     if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
-      COMMIT_DATE=$(echo "$RESPONSE" | sed -n '/"committer": {/,/}/ s/.*"date": "\([^"]*\)".*/\1/p' | head -n 1 | cut -d'T' -f1 || true)
+      COMMIT_DATE=$(extract_committer_date "$RESPONSE" | head -n 1 | cut -d'T' -f1 || true)
     fi
   fi
 

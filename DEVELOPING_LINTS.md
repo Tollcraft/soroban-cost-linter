@@ -308,9 +308,10 @@ Do not report the same source operation more than once when several visitor call
 
 ## 5. Run the complete checks
 
-While iterating, build and run the focused UI tests first. Before opening a pull request, run all required repository checks from the workspace root:
+While iterating, build and run the focused UI tests first. Before opening a pull request, run all five required repository checks from the workspace root (`make check` runs the same set):
 
 ```bash
+bash .github/scripts/validate-toolchain-pins.sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

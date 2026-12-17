@@ -49,6 +49,14 @@ mod tests {
     }
 
     #[test]
+    fn contains_foo_bar_and_rejects_baz() {
+        let set = build_lint_name_set(&["foo", "bar"]);
+        assert!(set.contains("foo"));
+        assert!(set.contains("bar"));
+        assert!(!set.contains("baz"));
+    }
+
+    #[test]
     fn does_not_contain_missing_name() {
         let names: &'static [&str] = &["foo", "bar"];
         let set = build_lint_name_set(names);

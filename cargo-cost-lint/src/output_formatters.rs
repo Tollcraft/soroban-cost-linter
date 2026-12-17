@@ -763,6 +763,11 @@ mod tests {
     }
 
     #[test]
+    fn test_escape_github_property_colon_and_comma() {
+        assert_eq!(escape_github_property("a:b,c"), "a%3Ab%2Cc");
+    }
+
+    #[test]
     fn test_escape_github_property_all_special() {
         assert_eq!(
             escape_github_property("path:10,20%\r\n"),
@@ -1148,6 +1153,7 @@ mod tests {
         let report = generate_sarif_report(&[], &[]);
         let value: serde_json::Value = serde_json::from_str(&report).unwrap();
         assert_eq!(value["version"], "2.1.0");
+        assert_eq!(value["runs"].as_array().unwrap().len(), 1);
         assert_eq!(value["runs"][0]["results"].as_array().unwrap().len(), 0);
         assert!(value["runs"][0]["tool"]["driver"].get("rules").is_none());
     }

@@ -81,5 +81,6 @@ This document provides a concise reference for all lints supported by **soroban-
 | `map_contains_key_before_get` | warn | contains_key probe followed by get on the same map key | [Link](lints/map_contains_key_before_get.md) |
 | `storage_has_before_get` | warn | storage has() probe before get() of the same key | [Link](lints/storage_has_before_get.md) |
 | `storage_read_after_write_same_key` | warn | storage read after writing the same key re-reads a value already available | [Link](lints/storage_read_after_write_same_key.md) |
+| `vec_index_in_loop` | warn | indexing a Soroban Vec by its own loop variable inside the loop | [Link](lints/vec_index_in_loop.md) |
 
 *Severities can be overridden via `budget.toml`.*

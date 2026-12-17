@@ -85,6 +85,7 @@ mod token_transfer_in_loop;
 mod unbounded_input_loop;
 mod unwrap_on_storage_get;
 mod val_conversion_chain;
+mod vec_index_in_loop;
 mod vec_remove_front_in_loop;
 
 dylint_linting::dylint_library!();
@@ -180,6 +181,7 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut LintStore)
         MAP_CONTAINS_KEY_BEFORE_GET,
         STORAGE_HAS_BEFORE_GET,
         STORAGE_READ_AFTER_WRITE_SAME_KEY,
+        VEC_INDEX_IN_LOOP,
     ]);
 
     // Restored with the pass implementations 3e70958 deleted.
@@ -320,6 +322,7 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut LintStore)
     lint_store.register_late_pass(|_| {
         Box::new(storage_read_after_write_same_key::StorageReadAfterWriteSameKey)
     });
+    lint_store.register_late_pass(|_| Box::new(vec_index_in_loop::VecIndexInLoop));
 }
 
 // A `Host` handle is a VM-boundary object: obtaining one inside a loop pays
@@ -773,6 +776,12 @@ rustc_session::declare_lint! {
     pub STORAGE_READ_AFTER_WRITE_SAME_KEY,
     Warn,
     "storage read after writing the same key re-reads a value already available"
+}
+
+rustc_session::declare_lint! {
+    pub VEC_INDEX_IN_LOOP,
+    Warn,
+    "indexing a Soroban Vec by its own loop variable inside the loop"
 }
 
 pub struct SorobanCostLints;
@@ -1244,6 +1253,12 @@ pub const LINT_METADATA: &[LintMeta] = &[
         description: "storage read after writing the same key re-reads a value already available",
         rationale: "Reading back a key just written re-decodes a value the contract already owns and pays a second metered ledger read; reuse the written value instead.",
     },
+    LintMeta {
+        name: "vec_index_in_loop",
+        category: LintCategory::Compute,
+        description: "indexing a Soroban Vec by its own loop variable inside the loop",
+        rationale: "A Soroban Vec stores its elements on the host side, so each indexed read is a metered host call; walking a collection by index pays one crossing per element for work the loop can do by iterating the collection or copying it out once.",
+    },
 ];
 
 dylint_lint_impl! {
@@ -1322,6 +1337,7 @@ dylint_lint_impl! {
         MAP_CONTAINS_KEY_BEFORE_GET,
         STORAGE_HAS_BEFORE_GET,
         STORAGE_READ_AFTER_WRITE_SAME_KEY,
+        VEC_INDEX_IN_LOOP,
     ]
 }
 
@@ -3674,6 +3690,95 @@ fn registered_lints_all_have_emitting_sites() {
              implement its pass or remove the lint from registration and docs",
             meta.name,
             constant
+        );
+    }
+}
+
+/// Boundary pin for `LintCategory::as_str` (issue #1167).
+///
+/// `as_str` takes no argument, so its entire input space is the set of variants.
+/// Its output is the section label that the generated reference prints, so an
+/// empty or duplicated label does not break one diagnostic — it mis-files a
+/// whole category of them. Each variant is pinned to its exact label, and the
+/// set is pinned to stay non-empty and unique.
+#[test]
+fn lint_category_labels_are_pinned() {
+    let categories = [
+        (LintCategory::Storage, "Storage"),
+        (LintCategory::Compute, "Compute"),
+        (LintCategory::Memory, "Memory"),
+        (LintCategory::Host, "Host"),
+        (LintCategory::Security, "Security"),
+    ];
+
+    let mut labels = std::collections::HashSet::new();
+    for (category, expected) in categories {
+        let label = category.as_str();
+        assert_eq!(label, expected, "{expected} variant drifted");
+        assert!(!label.is_empty(), "{expected} must never render empty");
+        assert!(
+            labels.insert(label),
+            "two variants render the label `{label}`, so generated docs would merge them"
+        );
+    }
+    assert_eq!(labels.len(), categories.len());
+}
+
+/// Non-boundary case: the labels are consumed by the docs generator, which
+/// buckets a lint by the `category:` text of its `LINT_METADATA` row
+/// (`LintCategory::Storage` stripped to `Storage`) and files anything it does not
+/// recognise under `Other`. That parse never calls `as_str`, so the two can
+/// drift without any other test noticing — this pins the rendered labels against
+/// the generator's own `CATEGORY_ORDER`.
+#[test]
+fn as_str_labels_match_the_docs_generator_category_order() {
+    let mut generator = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    generator.push("..");
+    generator.push("tools");
+    generator.push("generate-lint-docs");
+    generator.push("src");
+    generator.push("main.rs");
+    let source = std::fs::read_to_string(&generator)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", generator.display()));
+    let marker = "const CATEGORY_ORDER: [&str;";
+    let start = source
+        .find(marker)
+        .expect("the docs generator must declare CATEGORY_ORDER");
+    // The declaration is `const CATEGORY_ORDER: [&str; 5] = [...]`, so the value
+    // list is the bracketed group after the `=`, not the one in the type.
+    let list = source[start..]
+        .split_once("= [")
+        .and_then(|(_, rhs)| rhs.split_once(']'))
+        .map(|(inner, _)| inner)
+        .expect("CATEGORY_ORDER must be assigned a bracketed array literal");
+    let known: Vec<&str> = list
+        .split(',')
+        .map(|entry| entry.trim().trim_matches('"'))
+        .filter(|entry| !entry.is_empty())
+        .collect();
+
+    let categories = [
+        LintCategory::Storage,
+        LintCategory::Compute,
+        LintCategory::Memory,
+        LintCategory::Host,
+        LintCategory::Security,
+    ];
+    for category in categories {
+        let label = category.as_str();
+        assert!(
+            known.contains(&label),
+            "`{label}` is not in the generator's CATEGORY_ORDER {known:?}, so its lints \
+             would land in the `Other` section"
+        );
+    }
+
+    for meta in LINT_METADATA {
+        let label = meta.category.as_str();
+        assert!(
+            known.contains(&label),
+            "lint `{}` renders category `{label}`, which the docs generator does not know",
+            meta.name
         );
     }
 }

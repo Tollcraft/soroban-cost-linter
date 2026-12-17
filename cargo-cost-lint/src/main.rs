@@ -1521,6 +1521,20 @@ mod tests {
     }
 
     #[test]
+    fn try_parse_budget_config_falls_back_for_not_toml_input() {
+        let dir = std::env::temp_dir().join("cost_lint_test_lenient_not_toml");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("budget.toml");
+        fs::write(&path, "this is not toml").unwrap();
+
+        let result = try_parse_budget_config(&path.to_string_lossy());
+        assert_eq!(result, Ok(Vec::<String>::new()));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn try_parse_budget_config_uses_safe_defaults_for_empty_file() {
         let dir = std::env::temp_dir().join("cost_lint_test_lenient_empty");
         let _ = fs::remove_dir_all(&dir);
@@ -2464,6 +2478,40 @@ mod tests {
         let result = parse_workspace_members_from_metadata(b"not json at all");
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("Failed to parse"));
+    }
+
+    #[test]
+    fn parse_workspace_members_bad_json_error_message() {
+        let err = parse_workspace_members_from_metadata(b"not json").unwrap_err();
+        assert!(
+            err.contains("Failed to parse `cargo metadata` JSON"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn parse_workspace_members_without_packages_empty_members() {
+        let err = parse_workspace_members_from_metadata(b"{\"workspace_members\":[]}").unwrap_err();
+        assert!(
+            err.contains("missing `packages`"),
+            "unexpected error: {err}"
+        );
+        assert_eq!(err, "Error: `cargo metadata` missing `packages` array");
+    }
+
+    #[test]
+    fn parse_workspace_members_filters_alpha_beta_to_beta() {
+        let json = r#"{
+            "packages": [
+                {"name": "alpha", "id": "path+file:///crates/alpha#0.1.0"},
+                {"name": "beta", "id": "path+file:///crates/beta#0.1.0"}
+            ],
+            "workspace_members": [
+                "path+file:///crates/beta#0.1.0"
+            ]
+        }"#;
+        let result = parse_workspace_members_from_metadata(json.as_bytes());
+        assert_eq!(result, Ok(vec!["beta".to_string()]));
     }
 
     #[test]
