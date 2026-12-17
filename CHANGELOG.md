@@ -21,6 +21,8 @@ and this project adheres to Semantic Versioning.
 - `generate-lint-docs` now rejects unknown flags (such as a mistyped `--chek`) and a `--workspace-root` with no value, exiting non-zero instead of rewriting the docs or falling back to the current directory.
 - `cargo-cost-lint --config <DIR>` now errors when the path is a directory instead of silently ignoring it.
 - `cargo-cost-lint --clear-cache --quiet` no longer prints the success line.
+- `validate-toolchain-pins.sh` now reads the `clippy_utils` commit date through its `sed` fallback when neither `jq` nor `python3` is installed. The fallback required GitHub's pretty-printed `"committer": {` spacing and matched a line range, so on a machine with no JSON interpreter it could not parse the one-line placeholder the script itself substitutes when api.github.com is unreachable, and reported a valid pin as `Invalid or unreachable clippy_utils rev`.
+- `DEVELOPING_LINTS.md` section 5 now lists `bash .github/scripts/validate-toolchain-pins.sh` alongside the other four checks, so the guide a lint author follows matches the steps in `.github/workflows/lint.yml` and `CONTRIBUTING.md` instead of leaving the toolchain-pin guard to fail only in CI.
 
 ### Added
 
@@ -71,6 +73,9 @@ and this project adheres to Semantic Versioning.
 - New lint `val_conversion_chain` flagging values shuttled through `Val` three or more times across a binding chain (`into_val` / `try_into_val` / `from_val` / `try_from_val`), where converting directly to the final representation would cross the host boundary once instead of once per hop.
 - New lint `storage_read_modify_write` flagging storage keys that complete two or more full read-modify-write cycles (`get` then `set`) within one function body, reported from the second cycle onward, since the value never left the host between cycles and the repeat read and write buy nothing.
 - New UI fixtures `unbounded_input_loop_map_keys`, `unbounded_input_loop_remove`, `unbounded_input_loop_std_hashmap` and `string_concat_in_loop_single_report`, pinning `Map::keys()`/`values()`/`iter()` as caller-driven iteration, `remove` as a metered write, `std` `HashMap`/`HashSet`/`BTreeMap`/`Vec` loops staying silent while the Soroban `Vec`/`Map`/`Bytes` pairs still report, and exactly one `string_concat_in_loop` diagnostic per `String::from_bytes` expression.
+- New test suite `soroban_cost_lints/tests/crypto_hash_methods.rs` pinning `CRYPTO_HASH_METHODS` to the hash methods `soroban_sdk::crypto::Crypto` really exposes (`sha256`, `keccak256`), pinning that both crypto passes read that one table and decide constness through the shared `is_const_expr`, and pinning that both lint pages name every recognised method. Names the SDK does not have (`blake2b_256`, `blake3`, `ripemd160`, `sha3_256`) and the `CryptoHazmat` primitives are asserted absent, so widening the table stays a deliberate change with a recorded host function.
+- New `.github/scripts/tests/validate_pins_minimal_env.sh`, which runs the pin guard under `env -i` with a PATH that hides `jq`, `python3` and `curl`, and feeds it the compact placeholder, a pretty-printed API body and a single-line body, with an author date far from the nightly so a parser that reads the wrong object cannot pass.
+- New `.github/scripts/tests/developing_lints_parity.sh`, which derives the required pre-pull-request command list from `.github/workflows/lint.yml`, `CONTRIBUTING.md` and the `Makefile` and asserts `DEVELOPING_LINTS.md` section 5 lists exactly that set.
 
 ### Changed
 
