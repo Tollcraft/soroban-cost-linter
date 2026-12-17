@@ -1,0 +1,27 @@
+warning: unbounded recursion in contract function
+  --> $DIR/unbounded_recursion_in_test.rs:25:16
+   |
+LL |     items[0] + walk_slice(&items[1..]) //~ WARNING unbounded recursion in contract function
+   |                ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: recursion depth is driven by caller input (e.g. over a caller-supplied Vec/&[T] length). Bound the depth or rewrite as an iterative loop. Cycle: walk_slice -> walk_slice
+   = note: `#[warn(unbounded_recursion)]` on by default
+
+warning: unbounded recursion in contract function
+  --> $DIR/unbounded_recursion_in_test.rs:34:5
+   |
+LL |     widen_tree(items) //~ WARNING unbounded recursion in contract function
+   |     ^^^^^^^^^^^^^^^^^
+   |
+   = help: recursion depth is driven by caller input (e.g. over a caller-supplied Vec/&[T] length). Bound the depth or rewrite as an iterative loop. Cycle: build_tree -> widen_tree -> build_tree
+
+warning: unbounded recursion in contract function
+  --> $DIR/unbounded_recursion_in_test.rs:38:5
+   |
+LL |     build_tree(&items[1..]) //~ WARNING unbounded recursion in contract function
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: recursion depth is driven by caller input (e.g. over a caller-supplied Vec/&[T] length). Bound the depth or rewrite as an iterative loop. Cycle: widen_tree -> build_tree -> widen_tree
+
+warning: 3 warnings emitted
+

@@ -9,6 +9,7 @@ and this project adheres to Semantic Versioning.
 
 ### Fixed
 
+- `unbounded_recursion` no longer reports a recursive cycle whose call sites live in test code (`#[test]` functions or anything under `#[cfg(test)]`), matching the exemption `formatted_panic_payload` already makes.
 - `string_concat_in_loop` now sees a byte buffer grow through a path call such as `Vec::append(&mut bytes, &mut piece)`, `Vec::push(&mut bytes, b)` or `<Vec<u8> as Extend<u8>>::extend(&mut bytes, ..)`, matching the method-call form, and treats `Vec::clear(&mut bytes)` as a reset like `bytes.clear()`.
 - `unwrap_on_storage_get` now also flags the UFCS spelling `Instance::get(&storage, &key).unwrap()`, matching the method-call form.
 - `unbounded_input_loop` now identifies caller-sized collections by exact Soroban
@@ -21,6 +22,7 @@ and this project adheres to Semantic Versioning.
 - `generate-lint-docs` now rejects unknown flags (such as a mistyped `--chek`) and a `--workspace-root` with no value, exiting non-zero instead of rewriting the docs or falling back to the current directory.
 - `cargo-cost-lint --config <DIR>` now errors when the path is a directory instead of silently ignoring it.
 - `cargo-cost-lint --clear-cache --quiet` no longer prints the success line.
+- `validate-toolchain-pins.sh` now exits 1 when a guarded file carries no nightly pin, or is missing altogether, instead of warning and passing, and it no longer compares the `clippy_utils` rev against the nightly date when `api.github.com` could not be reached.
 
 ### Added
 

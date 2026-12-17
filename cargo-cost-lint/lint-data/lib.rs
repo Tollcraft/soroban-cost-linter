@@ -3268,6 +3268,11 @@ fn analyze_recursion(cx: &LateContext<'_>, edges: &[(DefId, HirId, DefId)]) {
         if !can_reach(&adj, callee, caller) {
             continue;
         }
+        // `#[cfg(test)]` code never reaches the built contract, so its depth is
+        // not a chain cost (`formatted_panic_payload` exempts it too).
+        if is_in_test(cx.tcx, call_hir) {
+            continue;
+        }
         // `typeck_results()` is only valid inside a body, so fetch the
         // typeck results for the function that owns this call site.
         let owner = cx.tcx.hir_enclosing_body_owner(call_hir);
