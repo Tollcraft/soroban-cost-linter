@@ -736,11 +736,12 @@ mod tests {
         assert_eq!(escape_github_message("100%\r\n"), "100%25%0D%0A");
     }
 
-    /// Pins the `%`-before-`\n` ordering for a bare-newline payload.
-    /// `test_escape_github_message_all_special` proves the ordering through a
-    /// `\r\n`, and the two single-character tests cannot see it at all: escaping
-    /// `%` after the newline re-escapes the `%` of `%0A` and yields
-    /// `50%25%250Anext`.
+    /// Pins `%`-before-`\n` for a payload that keeps going after the newline.
+    /// Measured: escaping `%` last fails `test_escape_github_message_newline`,
+    /// `..._carriage_return` and `..._all_special` too, so the ordering already
+    /// has coverage. This is the shape they miss -- `%0A` followed by more text,
+    /// where the re-escape lands mid-string (`50%25%250Anext`) rather than at a
+    /// boundary.
     #[test]
     fn test_escape_github_message_percent_then_newline() {
         assert_eq!(escape_github_message("50%\nnext"), "50%25%0Anext");
