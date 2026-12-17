@@ -59,6 +59,42 @@ run_guard() {
     GUARD_OUTPUT="$(cd "$tree" && bash .github/scripts/validate-toolchain-pins.sh 2>&1)" || GUARD_RC=$?
 }
 
+# Runs the guard with a stand-in curl that returns a canned HTTP status and body.
+# The clippy_utils rev check is the only network call the guard makes, and
+# api.github.com answers 403 to unauthenticated requests from shared IPs, so
+# asserting on the live API would make these cases depend on the rate limit.
+stub_guard() {
+    local tree="$1" status="$2" body="$3"
+    mkdir -p "$tree/bin"
+    cat >"$tree/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+# Writes STUB_BODY to the -o target and STUB_STATUS to stdout, like
+# `curl -s -o FILE -w "%{http_code}" URL`.
+out=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+    [ "${args[$i]}" = "-o" ] && out="${args[$((i + 1))]}"
+done
+[ -n "$out" ] && printf '%s' "$STUB_BODY" >"$out"
+printf '%s' "$STUB_STATUS"
+STUB
+    chmod +x "$tree/bin/curl"
+    GUARD_RC=0
+    GUARD_OUTPUT="$(cd "$tree" && PATH="$tree/bin:$PATH" STUB_STATUS="$status" STUB_BODY="$body" \
+        bash .github/scripts/validate-toolchain-pins.sh 2>&1)" || GUARD_RC=$?
+}
+
+# A tree whose clippy_utils rev cannot exist in rust-lang/rust-clippy.
+bad_rev_tree() {
+    new_tree "$1"
+    sed -E 's/rev = "[0-9a-f]{40}"/rev = "0000000000000000000000000000000000000000"/' \
+        "$1/soroban_cost_lints/Cargo.toml" >"$1/soroban_cost_lints/Cargo.toml.tmp"
+    mv "$1/soroban_cost_lints/Cargo.toml.tmp" "$1/soroban_cost_lints/Cargo.toml"
+    grep -q 'rev = "0000000000000000000000000000000000000000"' "$1/soroban_cost_lints/Cargo.toml" ||
+        fail "mutation failed: $1 kept its clippy_utils rev"
+}
+
+
 # Deletes every nightly pin from one guarded file, leaving the file present.
 strip_pin() {
     local tree="$1" path="$2"
@@ -148,21 +184,69 @@ fi
 # The guard's offline escape hatch is deliberate (shared runner IPs get rate
 # limited), so only a rev GitHub says does not exist is a configuration error.
 
-new_tree "$WORK_DIR/bad_rev"
-sed -E 's/rev = "[0-9a-f]{40}"/rev = "0000000000000000000000000000000000000000"/' \
-    "$WORK_DIR/bad_rev/soroban_cost_lints/Cargo.toml" >"$WORK_DIR/bad_rev/soroban_cost_lints/Cargo.toml.tmp"
-mv "$WORK_DIR/bad_rev/soroban_cost_lints/Cargo.toml.tmp" "$WORK_DIR/bad_rev/soroban_cost_lints/Cargo.toml"
-run_guard "$WORK_DIR/bad_rev"
-if [ "$GUARD_RC" -ne 0 ]; then
-    pass "a clippy_utils rev that GitHub cannot resolve exits non-zero ($GUARD_RC)"
+bad_rev_tree "$WORK_DIR/bad_rev"
+
+stub_guard "$WORK_DIR/bad_rev" 404 '{"message":"Not Found"}'
+if [ "$GUARD_RC" -ne 0 ] &&
+    echo "$GUARD_OUTPUT" | grep -q '^::error file=soroban_cost_lints/Cargo.toml::clippy_utils rev .* does not exist in rust-lang/rust-clippy (HTTP 404)'; then
+    pass "GitHub 404 on the rev is a named ::error and exits non-zero ($GUARD_RC)"
 else
-    fail "an unresolvable clippy_utils rev must fail the guard, got exit 0:
+    fail "an unresolvable clippy_utils rev must fail with its own annotation (exit $GUARD_RC):
 $GUARD_OUTPUT"
 fi
-if echo "$GUARD_OUTPUT" | grep -q '^::warning file=soroban_cost_lints/Cargo.toml::Could not verify'; then
-    fail "the offline fallback must not downgrade an unresolvable rev to a warning"
+
+# The rate-limited path is the one that used to abort: the warning is correct, but
+# the script must then finish instead of dying on an empty JSON body.
+stub_guard "$WORK_DIR/bad_rev" 403 '{"message":"API rate limit exceeded for 203.0.113.9."}'
+if [ "$GUARD_RC" -eq 0 ] &&
+    echo "$GUARD_OUTPUT" | grep -q '^::warning file=soroban_cost_lints/Cargo.toml::Could not verify' &&
+    echo "$GUARD_OUTPUT" | grep -q '^All toolchain pin checks passed\.$'; then
+    pass "a rate-limited API warns, skips the date check and exits 0"
 else
-    pass "an unresolvable rev is not swallowed by the offline fallback"
+    fail "HTTP 403 must skip the date check with a warning and still finish green (exit $GUARD_RC):
+$GUARD_OUTPUT"
+fi
+
+stub_guard "$WORK_DIR/bad_rev" 000 ''
+if [ "$GUARD_RC" -eq 0 ] &&
+    echo "$GUARD_OUTPUT" | grep -q '(HTTP 000); skipping date check'; then
+    pass "a curl that returns no status (000) is skipped and exits 0"
+else
+    fail "a zero HTTP status must be skipped with the same warning (exit $GUARD_RC):
+$GUARD_OUTPUT"
+fi
+
+# --- A rev GitHub does have must still be date-checked, both ways ---
+# The dates are derived from rust-toolchain so a nightly bump does not break them.
+
+NIGHTLY_PIN=$(sed -n 's/^channel = "\(nightly-[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)"$/\1/p' \
+    "$REPO_ROOT/rust-toolchain")
+NIGHTLY_DATE=${NIGHTLY_PIN#nightly-}
+STALE_DATE=$(python3 -c "import datetime,sys; print((datetime.date.fromisoformat(sys.argv[1])+datetime.timedelta(days=30)).isoformat())" "$NIGHTLY_DATE")
+
+stub_guard "$WORK_DIR/pristine" 200 "{\"commit\":{\"committer\":{\"date\":\"${NIGHTLY_DATE}T12:30:00Z\"}}}"
+if [ "$GUARD_RC" -eq 0 ] && echo "$GUARD_OUTPUT" | grep -q 'is within 3 days of nightly'; then
+    pass "a rev from the nightly date is accepted"
+else
+    fail "a current rev must be accepted by the date check (exit $GUARD_RC):
+$GUARD_OUTPUT"
+fi
+
+stub_guard "$WORK_DIR/pristine" 200 "{\"commit\":{\"committer\":{\"date\":\"${STALE_DATE}T12:30:00Z\"}}}"
+if [ "$GUARD_RC" -ne 0 ] && echo "$GUARD_OUTPUT" | grep -q 'days away from nightly'; then
+    pass "a rev 30 days away from the nightly fails the drift check ($GUARD_RC)"
+else
+    fail "a stale rev must trip the drift check (exit $GUARD_RC):
+$GUARD_OUTPUT"
+fi
+
+stub_guard "$WORK_DIR/pristine" 200 'not json at all'
+if [ "$GUARD_RC" -ne 0 ] &&
+    echo "$GUARD_OUTPUT" | grep -q '^::error file=soroban_cost_lints/Cargo.toml::Invalid or unreachable clippy_utils rev'; then
+    pass "an unparseable 200 body is an error, not a silent pass ($GUARD_RC)"
+else
+    fail "a body with no commit date must fail with the invalid-rev error (exit $GUARD_RC):
+$GUARD_OUTPUT"
 fi
 
 # --- The offline fallback must not fabricate a passing comparison ---

@@ -120,18 +120,23 @@ else
     echo "::warning file=soroban_cost_lints/Cargo.toml::Could not verify clippy_utils rev ${CLIPPY_REV} against api.github.com (HTTP ${API_STATUS:-unreachable}); skipping date check"
   fi
 
-  # Try jq first, then python3 as fallback
+  # Try jq first, then python3 as fallback. Only when there is a body to parse:
+  # under `set -e` a parser fed an empty body exits non-zero and aborts the whole
+  # script, which turned the "skip the date check" path above into an unannotated
+  # exit 1 whenever api.github.com rate-limits the runner.
   COMMIT_DATE=""
-  if command -v jq &>/dev/null; then
-    COMMIT_DATE=$(echo "$RESPONSE" | jq -r '.commit.committer.date' 2>/dev/null | cut -d'T' -f1)
-  fi
-  if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
-    if command -v python3 &>/dev/null; then
-      COMMIT_DATE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin)['commit']['committer']['date'].split('T')[0])" 2>/dev/null)
+  if [ -n "$RESPONSE" ]; then
+    if command -v jq &>/dev/null; then
+      COMMIT_DATE=$(echo "$RESPONSE" | jq -r '.commit.committer.date' 2>/dev/null | cut -d'T' -f1 || true)
     fi
-  fi
-  if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
-    COMMIT_DATE=$(echo "$RESPONSE" | sed -n '/"committer": {/,/}/ s/.*"date": "\([^"]*\)".*/\1/p' | head -n 1 | cut -d'T' -f1)
+    if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
+      if command -v python3 &>/dev/null; then
+        COMMIT_DATE=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin)['commit']['committer']['date'].split('T')[0])" 2>/dev/null || true)
+      fi
+    fi
+    if [ -z "$COMMIT_DATE" ] || [ "$COMMIT_DATE" = "null" ]; then
+      COMMIT_DATE=$(echo "$RESPONSE" | sed -n '/"committer": {/,/}/ s/.*"date": "\([^"]*\)".*/\1/p' | head -n 1 | cut -d'T' -f1 || true)
+    fi
   fi
 
   if [ -z "$RESPONSE" ]; then
