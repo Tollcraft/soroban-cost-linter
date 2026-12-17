@@ -31,11 +31,10 @@ adapting to the pinned `nightly-2026-04-16` rustc API (the usual drift:
 | `std_collection_in_contract` | `a77f614` |
 | `temporary_storage_for_persistent_data` | `ed0d988` |
 
-The remaining five never had an implementation in this repository at all — the
+The remaining four never had an implementation in this repository at all — the
 fixture is the whole specification, and the pass has to be written:
 
 - `storage_read_never_written`
-- `vec_index_in_loop`
 
 ## `u128_where_u64_suffices` is a special case
 

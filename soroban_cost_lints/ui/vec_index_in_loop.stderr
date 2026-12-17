@@ -1,5 +1,5 @@
 warning: indexing a Soroban Vec in a loop
-  --> $DIR/vec_index_in_loop.rs:22:5
+  --> $DIR/vec_index_in_loop.rs:32:5
    |
 LL | /     for i in 0..v.len() {
 LL | |         let _ = v.get(i);
@@ -10,7 +10,7 @@ LL | |     }
    = note: `#[warn(vec_index_in_loop)]` on by default
 
 warning: indexing a Soroban Vec in a loop
-  --> $DIR/vec_index_in_loop.rs:28:5
+  --> $DIR/vec_index_in_loop.rs:38:5
    |
 LL | /     for i in 0..v.len() {
 LL | |         let _ = v.get_unchecked(i);
@@ -20,7 +20,7 @@ LL | |     }
    = help: consider iterating over the collection directly using `.iter()`
 
 warning: indexing a Soroban Vec in a loop
-  --> $DIR/vec_index_in_loop.rs:35:5
+  --> $DIR/vec_index_in_loop.rs:45:5
    |
 LL | /     for i in 0..10 {
 LL | |         let _ = v.get(i as u32);

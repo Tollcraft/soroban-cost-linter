@@ -93,6 +93,7 @@
   * [map\_contains\_key\_before\_get](lints/map_contains_key_before_get.md)
   * [storage\_has\_before\_get](lints/storage_has_before_get.md)
   * [storage\_read\_after\_write\_same\_key](lints/storage_read_after_write_same_key.md)
+  * [vec\_index\_in\_loop](lints/vec_index_in_loop.md)
 
 ## Branding
 
