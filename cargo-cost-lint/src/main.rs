@@ -2894,4 +2894,68 @@ mod tests {
             Ok(Some(config_path))
         );
     }
+
+    #[test]
+    fn parse_workspace_members_from_metadata_empty_boundary_and_workspace() {
+        let err = parse_workspace_members_from_metadata(b"").unwrap_err();
+        assert!(
+            err.starts_with("Error: Failed to parse `cargo metadata` JSON: "),
+            "unexpected error for empty input: {err}"
+        );
+
+        let json = br#"{
+            "packages": [
+                {"name": "token", "id": "path+file:///ws/token#0.1.0"},
+                {"name": "soroban-sdk", "id": "registry+https://crates.io#soroban-sdk@22.0.0"},
+                {"name": "escrow", "id": "path+file:///ws/escrow#0.1.0"}
+            ],
+            "workspace_members": ["path+file:///ws/token#0.1.0", "path+file:///ws/escrow#0.1.0"]
+        }"#;
+        assert_eq!(
+            parse_workspace_members_from_metadata(json),
+            Ok(vec!["escrow".to_string(), "token".to_string()])
+        );
+    }
+
+    #[test]
+    fn get_workspace_packages_empty_boundary_and_this_crate() {
+        // An empty path is not a directory `cargo` can run in.
+        let err = get_workspace_packages(Some(Path::new(""))).unwrap_err();
+        assert!(
+            err.starts_with("Error: Failed to run `cargo metadata`: "),
+            "unexpected error for an empty path: {err}"
+        );
+
+        let this_crate = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let members = get_workspace_packages(Some(this_crate)).unwrap();
+        assert!(
+            members.iter().any(|name| name == "cargo-cost-lint"),
+            "this crate should be a workspace member: {members:?}"
+        );
+        assert!(
+            members.windows(2).all(|pair| pair[0] < pair[1]),
+            "{members:?}"
+        );
+    }
+
+    #[test]
+    fn lintignore_discover_empty_boundary_and_nested_member() {
+        // `Path::new("")` is both the start and the root, so the walk stops
+        // after one step. Run it in a directory with no `.lintignore` so the
+        // empty relative path cannot pick one up from the working directory.
+        assert!(!Path::new(".lintignore").exists());
+        assert!(LintIgnore::discover(Path::new(""), Path::new("")).is_none());
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let lintignore_path = root.join(".lintignore");
+        std::fs::write(&lintignore_path, "*.generated.rs\n").unwrap();
+        let member_dir = root.join("contracts").join("token");
+        std::fs::create_dir_all(&member_dir).unwrap();
+
+        let found = LintIgnore::discover(&member_dir, root).unwrap();
+        assert_eq!(found.path, lintignore_path);
+        assert!(found.is_ignored(root.join("bindings.generated.rs")));
+        assert!(!found.is_ignored(member_dir.join("src").join("lib.rs")));
+    }
 }

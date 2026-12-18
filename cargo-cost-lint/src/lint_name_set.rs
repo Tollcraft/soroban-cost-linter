@@ -96,4 +96,16 @@ mod tests {
         assert!(!set.contains("foo"));
         assert!(!set.contains("bar"));
     }
+
+    #[test]
+    fn is_empty_is_false_once_a_name_is_registered_and_true_without_names() {
+        // The boundary call (no arguments) on a set holding one lint name.
+        // `tests::lint_names_set_is_built_correctly` in `main.rs` pins the
+        // same for the set built from the shipped `LINT_NAMES`.
+        assert!(!build_lint_name_set(&["vec_push_in_loop"]).is_empty());
+        // A representative set of several names.
+        assert!(!build_lint_name_set(&["vec_push_in_loop", "string_concat_in_loop"]).is_empty());
+        // `is_empty` reports the contents, not a constant.
+        assert!(build_lint_name_set(&[]).is_empty());
+    }
 }
