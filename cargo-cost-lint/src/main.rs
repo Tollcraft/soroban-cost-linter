@@ -2894,4 +2894,26 @@ mod tests {
             Ok(Some(config_path))
         );
     }
+
+    #[test]
+    fn parse_workspace_members_from_metadata_empty_boundary_and_workspace() {
+        let err = parse_workspace_members_from_metadata(b"").unwrap_err();
+        assert!(
+            err.starts_with("Error: Failed to parse `cargo metadata` JSON: "),
+            "unexpected error for empty input: {err}"
+        );
+
+        let json = br#"{
+            "packages": [
+                {"name": "token", "id": "path+file:///ws/token#0.1.0"},
+                {"name": "soroban-sdk", "id": "registry+https://crates.io#soroban-sdk@22.0.0"},
+                {"name": "escrow", "id": "path+file:///ws/escrow#0.1.0"}
+            ],
+            "workspace_members": ["path+file:///ws/token#0.1.0", "path+file:///ws/escrow#0.1.0"]
+        }"#;
+        assert_eq!(
+            parse_workspace_members_from_metadata(json),
+            Ok(vec!["escrow".to_string(), "token".to_string()])
+        );
+    }
 }
