@@ -2937,4 +2937,25 @@ mod tests {
             "{members:?}"
         );
     }
+
+    #[test]
+    fn lintignore_discover_empty_boundary_and_nested_member() {
+        // `Path::new("")` is both the start and the root, so the walk stops
+        // after one step. Run it in a directory with no `.lintignore` so the
+        // empty relative path cannot pick one up from the working directory.
+        assert!(!Path::new(".lintignore").exists());
+        assert!(LintIgnore::discover(Path::new(""), Path::new("")).is_none());
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let lintignore_path = root.join(".lintignore");
+        std::fs::write(&lintignore_path, "*.generated.rs\n").unwrap();
+        let member_dir = root.join("contracts").join("token");
+        std::fs::create_dir_all(&member_dir).unwrap();
+
+        let found = LintIgnore::discover(&member_dir, root).unwrap();
+        assert_eq!(found.path, lintignore_path);
+        assert!(found.is_ignored(root.join("bindings.generated.rs")));
+        assert!(!found.is_ignored(member_dir.join("src").join("lib.rs")));
+    }
 }
