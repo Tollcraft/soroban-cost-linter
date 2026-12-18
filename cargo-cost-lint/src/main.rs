@@ -2848,4 +2848,50 @@ mod tests {
             assert!(found.is_some(), "lint '{}' should be in LINT_INFO", name);
         }
     }
+
+    #[test]
+    fn find_workspace_root_path_empty_boundary_and_workspace_root() {
+        assert_eq!(find_workspace_root_path(Path::new("")), PathBuf::new());
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        std::fs::write(root.join("Cargo.toml"), "[workspace]\nmembers = []\n").unwrap();
+        let nested = root.join("crates").join("member");
+        std::fs::create_dir_all(&nested).unwrap();
+
+        let expected = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        assert_eq!(find_workspace_root_path(&nested), expected);
+    }
+
+    #[test]
+    fn discover_config_file_empty_boundary_and_workspace_root() {
+        assert_eq!(discover_config_file(Path::new(""), Path::new("")), None);
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let budget_path = root.join("budget.toml");
+        std::fs::write(&budget_path, "[lints]\n").unwrap();
+        let member_dir = root.join("member");
+        std::fs::create_dir_all(&member_dir).unwrap();
+
+        assert_eq!(discover_config_file(&member_dir, root), Some(budget_path));
+    }
+
+    #[test]
+    fn resolve_config_empty_boundary_and_existing_file() {
+        let err = resolve_config(Some("")).unwrap_err();
+        assert!(
+            err.contains("does not exist"),
+            "expected missing-file error for empty config path, got: {err}"
+        );
+
+        let temp = tempfile::tempdir().unwrap();
+        let config_path = temp.path().join("budget.toml");
+        std::fs::write(&config_path, "[lints]\n").unwrap();
+
+        assert_eq!(
+            resolve_config(Some(config_path.to_str().unwrap())),
+            Ok(Some(config_path))
+        );
+    }
 }

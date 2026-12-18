@@ -753,6 +753,15 @@ mod tests {
     }
 
     #[test]
+    fn test_escape_github_message_empty_boundary_and_non_boundary() {
+        assert_eq!(escape_github_message(""), "");
+        assert_eq!(
+            escape_github_message("warning: 100%\r\nnext"),
+            "warning: 100%25%0D%0Anext"
+        );
+    }
+
+    #[test]
     fn test_escape_github_property_colon() {
         assert_eq!(escape_github_property("file.rs:10"), "file.rs%3A10");
     }
