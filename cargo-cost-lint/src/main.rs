@@ -2916,4 +2916,25 @@ mod tests {
             Ok(vec!["escrow".to_string(), "token".to_string()])
         );
     }
+
+    #[test]
+    fn get_workspace_packages_empty_boundary_and_this_crate() {
+        // An empty path is not a directory `cargo` can run in.
+        let err = get_workspace_packages(Some(Path::new(""))).unwrap_err();
+        assert!(
+            err.starts_with("Error: Failed to run `cargo metadata`: "),
+            "unexpected error for an empty path: {err}"
+        );
+
+        let this_crate = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let members = get_workspace_packages(Some(this_crate)).unwrap();
+        assert!(
+            members.iter().any(|name| name == "cargo-cost-lint"),
+            "this crate should be a workspace member: {members:?}"
+        );
+        assert!(
+            members.windows(2).all(|pair| pair[0] < pair[1]),
+            "{members:?}"
+        );
+    }
 }
