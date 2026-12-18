@@ -63,4 +63,3 @@ fn filter_files_by_changed_representative_non_boundary_inputs() {
         ]
     );
 }
-

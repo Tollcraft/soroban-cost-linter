@@ -31,4 +31,3 @@ fn len_representative_non_boundary_inputs() {
     ]);
     assert_eq!(deduped.len(), 2);
 }
-

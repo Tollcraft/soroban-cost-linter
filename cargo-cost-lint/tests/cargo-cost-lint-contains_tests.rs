@@ -30,4 +30,3 @@ fn contains_representative_non_boundary_inputs() {
     assert!(!set.contains("unknown_lint"));
     assert!(!set.contains("SOROBAN_STORAGE_IN_LOOP"));
 }
-

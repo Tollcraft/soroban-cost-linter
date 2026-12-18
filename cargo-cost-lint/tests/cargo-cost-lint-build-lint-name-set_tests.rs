@@ -30,4 +30,3 @@ fn build_lint_name_set_representative_non_boundary_inputs() {
     assert!(with_empty.contains(""));
     assert!(!with_empty.contains("soroban_storage_in_loop"));
 }
-
