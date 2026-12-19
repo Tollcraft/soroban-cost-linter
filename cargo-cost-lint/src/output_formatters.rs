@@ -1960,4 +1960,110 @@ mod tests {
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(value["driver"]["name"], "test");
     }
+
+    fn boundary_finding(
+        name: &str,
+        level: &str,
+        file: &str,
+        span: (usize, usize, usize, usize),
+        message: &str,
+    ) -> LintFinding {
+        LintFinding {
+            name: name.to_string(),
+            level: level.to_string(),
+            file: file.to_string(),
+            span: Span {
+                line_start: span.0,
+                line_end: span.1,
+                column_start: span.2,
+                column_end: span.3,
+            },
+            message: message.to_string(),
+            help: None,
+            suggestion: None,
+        }
+    }
+
+    // #1196: escape_github_property boundary behaviour.
+    #[test]
+    fn test_escape_github_property_empty_string_is_empty() {
+        assert_eq!(escape_github_property(""), "");
+    }
+
+    #[test]
+    fn test_escape_github_property_escapes_percent_before_other_characters() {
+        // `%` is escaped first, so the `%` in a later escape is not doubled.
+        assert_eq!(
+            escape_github_property("a%b\r\nc:d,e"),
+            "a%25b%0D%0Ac%3Ad%2Ce"
+        );
+        assert_eq!(escape_github_property("plain"), "plain");
+    }
+
+    // #1197: format_github_annotation boundary behaviour (exact output).
+    #[test]
+    fn test_format_github_annotation_without_location_is_exactly_title_and_message() {
+        let finding = boundary_finding("lint_a", "warning", "", (0, 0, 0, 0), "msg");
+        assert_eq!(
+            format_github_annotation(&finding),
+            "::warning title=lint_a::msg"
+        );
+    }
+
+    #[test]
+    fn test_format_github_annotation_with_full_location_is_exact() {
+        let finding = boundary_finding("lint_a", "error", "src/lib.rs", (3, 3, 4, 9), "bad");
+        assert_eq!(
+            format_github_annotation(&finding),
+            "::error file=src/lib.rs,line=3,col=4,endColumn=9,title=lint_a::bad"
+        );
+    }
+
+    // #1198: format_diagnostic boundary behaviour (exact output).
+    #[test]
+    fn test_format_diagnostic_without_file_is_exact() {
+        let finding = boundary_finding("lint_a", "warning", "", (0, 0, 0, 0), "msg");
+        assert_eq!(
+            format_diagnostic(&finding),
+            "warning: [lint_a] msg\n  --> unknown location\n  = note: msg"
+        );
+    }
+
+    #[test]
+    fn test_format_diagnostic_with_location_help_and_suggestion_is_exact() {
+        let mut finding = boundary_finding("lint_a", "error", "src/lib.rs", (3, 3, 4, 9), "bad");
+        finding.help = Some("use x".to_string());
+        finding.suggestion = Some("try y".to_string());
+        assert_eq!(
+            format_diagnostic(&finding),
+            "error: [lint_a] bad\n  --> src/lib.rs:3:4\n  = note: bad\n  = help: use x\n  = suggestion: try y"
+        );
+    }
+
+    // #1199: generate_sarif_report boundary behaviour.
+    #[test]
+    fn test_generate_sarif_report_finding_without_line_has_no_region() {
+        let finding = boundary_finding("lint_a", "info", "src/lib.rs", (0, 0, 0, 0), "msg");
+        let report = generate_sarif_report(&[finding], &[]);
+        let value: serde_json::Value = serde_json::from_str(&report).unwrap();
+        let result = &value["runs"][0]["results"][0];
+        assert_eq!(result["level"], "note");
+        assert!(
+            result["locations"][0]["physicalLocation"]
+                .get("region")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn test_generate_sarif_report_maps_deny_to_error_and_uses_lint_info_text() {
+        let finding = boundary_finding("lint_a", "deny", "src/lib.rs", (3, 3, 4, 9), "bad");
+        let report = generate_sarif_report(&[finding], &[("lint_a", "Describes lint_a")]);
+        let value: serde_json::Value = serde_json::from_str(&report).unwrap();
+        assert_eq!(value["runs"][0]["results"][0]["level"], "error");
+        assert_eq!(
+            value["runs"][0]["tool"]["driver"]["rules"][0]["shortDescription"]["text"],
+            "Describes lint_a"
+        );
+    }
 }
