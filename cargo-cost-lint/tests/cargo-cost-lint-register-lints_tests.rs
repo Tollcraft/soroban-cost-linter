@@ -1,4 +1,4 @@
-//! Boundary pins for `soroban_cost_lints::register_lints` (issue #1166).
+//! Boundary pins for `soroban_cost_lints::register_lints` (issues #1166, #1200).
 //!
 //! `register_lints` is the only place the lint store is populated: it receives a
 //! fresh store, pushes every declared lint, then attaches one late pass per lint.
@@ -17,6 +17,10 @@
 //!   the registration step itself, and
 //! * a crate that does trigger a lint, which proves the passes registered
 //!   alongside the lints are attached and running.
+//!
+//! Issue #1200 asks for the same boundary pin against the real crate source
+//! rather than the lint-data snapshot; these tests drive the built library
+//! itself, so they cover both.
 
 use std::fs;
 use std::path::{Path, PathBuf};

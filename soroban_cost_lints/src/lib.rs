@@ -3694,7 +3694,7 @@ fn registered_lints_all_have_emitting_sites() {
     }
 }
 
-/// Boundary pin for `LintCategory::as_str` (issue #1167).
+/// Boundary pin for `LintCategory::as_str` (issues #1167, #1201).
 ///
 /// `as_str` takes no argument, so its entire input space is the set of variants.
 /// Its output is the section label that the generated reference prints, so an
@@ -3724,8 +3724,9 @@ fn lint_category_labels_are_pinned() {
     assert_eq!(labels.len(), categories.len());
 }
 
-/// Non-boundary case: the labels are consumed by the docs generator, which
-/// buckets a lint by the `category:` text of its `LINT_METADATA` row
+/// Non-boundary case for `LintCategory::as_str` (issues #1167, #1201): the
+/// labels are consumed by the docs generator, which buckets a lint by the
+/// `category:` text of its `LINT_METADATA` row
 /// (`LintCategory::Storage` stripped to `Storage`) and files anything it does not
 /// recognise under `Other`. That parse never calls `as_str`, so the two can
 /// drift without any other test noticing — this pins the rendered labels against
