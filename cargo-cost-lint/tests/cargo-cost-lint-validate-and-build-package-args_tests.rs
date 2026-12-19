@@ -32,9 +32,7 @@ fn package_args_representative_branches() {
     );
 
     // `--workspace` together with a package is rejected.
-    assert!(
-        validate_and_build_package_args(&["a".to_string()], true, &["a".to_string()]).is_err()
-    );
+    assert!(validate_and_build_package_args(&["a".to_string()], true, &["a".to_string()]).is_err());
 
     // A package that is not a workspace member is rejected.
     assert!(

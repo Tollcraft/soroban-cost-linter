@@ -21,7 +21,10 @@ use error::LinterError;
 fn exit_code_boundary_empty_message_depends_only_on_variant() {
     assert_eq!(LinterError::Usage(String::new()).exit_code(), 2);
     assert_eq!(LinterError::Other(String::new()).exit_code(), 1);
-    assert_eq!(LinterError::MissingPrerequisite(String::new()).exit_code(), 1);
+    assert_eq!(
+        LinterError::MissingPrerequisite(String::new()).exit_code(),
+        1
+    );
 }
 
 #[test]

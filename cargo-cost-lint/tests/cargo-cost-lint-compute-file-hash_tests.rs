@@ -13,7 +13,7 @@
 #[allow(dead_code)]
 mod cache;
 
-use cache::{compute_file_hash, ABSENT_LINTIGNORE_HASH};
+use cache::{ABSENT_LINTIGNORE_HASH, compute_file_hash};
 use std::path::Path;
 
 #[test]
