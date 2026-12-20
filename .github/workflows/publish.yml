@@ -32,7 +32,7 @@ jobs:
           components: rustc-dev, llvm-tools-preview, rustfmt, clippy
 
       - name: Rust Cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           shared-key: cost-linter
 
@@ -80,7 +80,7 @@ jobs:
           sha256sum target/release/cargo-cost-lint "${lint_library[@]}" > SHA256SUMS
 
       - name: Create release and upload binary
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           # `github.ref_name` is already the tag name for a tag push. The step
           # this replaces used `::set-output`, which GitHub has disabled, so the
