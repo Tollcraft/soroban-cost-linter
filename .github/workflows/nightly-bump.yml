@@ -87,7 +87,7 @@ jobs:
 
       - name: Rust Cache
         if: steps.bump.outputs.changed == 'true'
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           shared-key: cost-linter-nightly-bump
 
@@ -113,7 +113,7 @@ jobs:
 
       - name: Open or update the bump PR
         if: steps.bump.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: ci/nightly-bump
