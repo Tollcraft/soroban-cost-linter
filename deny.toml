@@ -32,6 +32,7 @@ unmaintained = "workspace"
 yanked = "deny"
 ignore = [
     { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5 is pinned by elliptic-curve 0.13 -> k256/p256/ecdsa inside soroban-env-host 29, which the test corpus fixtures depend on; the fixed 0.6 line is semver-incompatible with that tree (`crypto-bigint = '^0.5'`), so only an upstream soroban-sdk change can clear it. The advisory concerns secret-dependent timing, and the linter only compiles toy corpus contracts and lint definitions — it never performs secret integer arithmetic. Re-review when soroban-env-host moves to elliptic-curve 0.14 / crypto-bigint 0.6. Review by 2027-01-15." },
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 is pinned by ed25519-dalek 2.x inside soroban-env-host, which only the test corpus fixtures depend on; the fix is in 5.1.0, which that tree cannot take. The bug is wrong scalar multiplication in the AVX-512 backend, and the linter only compiles the corpus contracts: it never runs curve arithmetic. Re-review when soroban-env-host moves to curve25519-dalek 5. Review by 2027-01-31." },
 ]
 
 # ------------------------------------ Licenses ------------------------------------
