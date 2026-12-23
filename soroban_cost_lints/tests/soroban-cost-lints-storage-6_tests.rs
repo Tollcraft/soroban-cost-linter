@@ -3,7 +3,7 @@
 
 // The fixture carries `fn main`, unused cases and parameters, and `allow`s
 // naming our lints.
-#![allow(dead_code, unused_variables, unknown_lints, clippy::all)]
+#![allow(dead_code, unused_variables, unused_assignments, unknown_lints, clippy::all)]
 
 #[rustfmt::skip]
 #[path = "../ui/loop_invariant_storage_access.rs"]
