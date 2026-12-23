@@ -1,5 +1,5 @@
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:62:30
+  --> $DIR/loop_invariant_storage_access.rs:64:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -8,7 +8,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Wa
    = note: `#[warn(loop_invariant_storage_access)]` on by default
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:62:30
+  --> $DIR/loop_invariant_storage_access.rs:64:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -17,7 +17,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Wa
    = note: `#[warn(discarded_storage_read)]` on by default
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:68:9
+  --> $DIR/loop_invariant_storage_access.rs:70:9
    |
 LL |         env.storage().instance().set(&1, &42); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -25,7 +25,7 @@ LL |         env.storage().instance().set(&1, &42); // Should Warn
    = help: hoist this storage operation out of the loop
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:82:25
+  --> $DIR/loop_invariant_storage_access.rs:84:25
    |
 LL |         let _instance = env.storage().instance(); // Should Warn
    |                         ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -33,7 +33,7 @@ LL |         let _instance = env.storage().instance(); // Should Warn
    = help: hoist this storage operation out of the loop
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:89:30
+  --> $DIR/loop_invariant_storage_access.rs:91:30
    |
 LL |         let _: Option<i32> = env.storage().persistent().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -41,7 +41,7 @@ LL |         let _: Option<i32> = env.storage().persistent().get(&1); // Should 
    = help: hoist this storage operation out of the loop
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:89:30
+  --> $DIR/loop_invariant_storage_access.rs:91:30
    |
 LL |         let _: Option<i32> = env.storage().persistent().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -49,7 +49,7 @@ LL |         let _: Option<i32> = env.storage().persistent().get(&1); // Should 
    = help: delete the storage read or use its returned value
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:97:30
+  --> $DIR/loop_invariant_storage_access.rs:99:30
    |
 LL |         let _: Option<i32> = s.get(&1); // Should NOT warn
    |                              ^^^^^^^^^
@@ -57,7 +57,7 @@ LL |         let _: Option<i32> = s.get(&1); // Should NOT warn
    = help: delete the storage read or use its returned value
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:113:30
+  --> $DIR/loop_invariant_storage_access.rs:115:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should NOT warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -65,7 +65,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should 
    = help: delete the storage read or use its returned value
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:123:30
+  --> $DIR/loop_invariant_storage_access.rs:125:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should NOT warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -73,7 +73,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should 
    = help: delete the storage read or use its returned value
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:135:30
+  --> $DIR/loop_invariant_storage_access.rs:137:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -81,7 +81,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should 
    = help: hoist this storage operation out of the loop
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:135:30
+  --> $DIR/loop_invariant_storage_access.rs:137:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -89,7 +89,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&key); // Should 
    = help: delete the storage read or use its returned value
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:145:30
+  --> $DIR/loop_invariant_storage_access.rs:147:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -97,7 +97,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Wa
    = help: hoist this storage operation out of the loop
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:145:30
+  --> $DIR/loop_invariant_storage_access.rs:147:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -105,7 +105,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Wa
    = help: delete the storage read or use its returned value
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:155:9
+  --> $DIR/loop_invariant_storage_access.rs:157:9
    |
 LL |         env.storage().persistent().extend_ttl(&1, &()); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -113,7 +113,7 @@ LL |         env.storage().persistent().extend_ttl(&1, &()); // Should Warn
    = help: hoist this storage operation out of the loop
 
 warning: extend_ttl called inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:155:9
+  --> $DIR/loop_invariant_storage_access.rs:157:9
    |
 LL |         env.storage().persistent().extend_ttl(&1, &()); // Should Warn
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -122,7 +122,7 @@ LL |         env.storage().persistent().extend_ttl(&1, &()); // Should Warn
    = note: `#[warn(extend_ttl_in_loop)]` on by default
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:166:34
+  --> $DIR/loop_invariant_storage_access.rs:168:34
    |
 LL |             let _: Option<i32> = env.storage().instance().get(&1); // Should NOT warn
    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -130,7 +130,7 @@ LL |             let _: Option<i32> = env.storage().instance().get(&1); // Shoul
    = help: delete the storage read or use its returned value
 
 warning: loop-invariant storage operation inside a loop
-  --> $DIR/loop_invariant_storage_access.rs:177:30
+  --> $DIR/loop_invariant_storage_access.rs:179:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -138,7 +138,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Wa
    = help: hoist this storage operation out of the loop
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:177:30
+  --> $DIR/loop_invariant_storage_access.rs:179:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Warn
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -146,7 +146,7 @@ LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should Wa
    = help: delete the storage read or use its returned value
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:179:34
+  --> $DIR/loop_invariant_storage_access.rs:181:34
    |
 LL |             let _: Option<i32> = env.storage().instance().get(&i); // Should NOT warn
    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -154,7 +154,7 @@ LL |             let _: Option<i32> = env.storage().instance().get(&i); // Shoul
    = help: delete the storage read or use its returned value
 
 warning: storage read result is discarded
-  --> $DIR/loop_invariant_storage_access.rs:189:30
+  --> $DIR/loop_invariant_storage_access.rs:191:30
    |
 LL |         let _: Option<i32> = env.storage().instance().get(&1); // Should NOT warn (allowed)
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
