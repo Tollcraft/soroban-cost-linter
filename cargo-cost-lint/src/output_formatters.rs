@@ -1158,6 +1158,51 @@ mod tests {
     }
 
     #[test]
+    fn test_format_diagnostic_empty_boundary_and_non_boundary() {
+        let empty = LintFinding {
+            name: String::new(),
+            level: String::new(),
+            file: String::new(),
+            span: Span {
+                line_start: 0,
+                line_end: 0,
+                column_start: 0,
+                column_end: 0,
+            },
+            message: String::new(),
+            help: None,
+            suggestion: None,
+        };
+        assert_eq!(
+            format_diagnostic(&empty),
+            "note: [] \n  --> unknown location\n  = note: "
+        );
+
+        let non_boundary = LintFinding {
+            name: "soroban_storage_in_loop".to_string(),
+            level: "warning".to_string(),
+            file: "src/lib.rs".to_string(),
+            span: Span {
+                line_start: 12,
+                line_end: 12,
+                column_start: 9,
+                column_end: 45,
+            },
+            message: "storage operation inside a loop".to_string(),
+            help: Some("move storage operations out of the loop".to_string()),
+            suggestion: Some("accumulate in memory".to_string()),
+        };
+        assert_eq!(
+            format_diagnostic(&non_boundary),
+            "warning: [soroban_storage_in_loop] storage operation inside a loop\n  \
+             --> src/lib.rs:12:9\n  \
+             = note: storage operation inside a loop\n  \
+             = help: move storage operations out of the loop\n  \
+             = suggestion: accumulate in memory"
+        );
+    }
+
+    #[test]
     fn test_generate_sarif_report_empty() {
         let report = generate_sarif_report(&[], &[]);
         let value: serde_json::Value = serde_json::from_str(&report).unwrap();
