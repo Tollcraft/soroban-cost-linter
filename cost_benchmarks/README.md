@@ -58,7 +58,6 @@ The following registered lints are **unmeasured** in this benchmark harness:
 - `crypto_hash_of_constant`
 - `duplicate_storage_key_construction`
 - `extend_ttl_in_loop`
-- `float_arithmetic_in_contract`
 - `formatted_panic_payload`
 - `host_in_loop`
 - `inefficient_bytes_concat`

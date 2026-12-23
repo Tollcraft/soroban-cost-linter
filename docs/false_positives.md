@@ -151,14 +151,6 @@ Flags 128-bit arithmetic on values provably within 64 bits.
 - **Token Balances & External Inputs:** Arithmetic derived directly from token balances, cross-contract calls, or caller-supplied `i128` parameters does not fire.
 - **Handling:** If a 128-bit type is genuinely required by business logic across the entire expression, suppress with `#[allow(u128_where_u64_suffices)]`.
 
-### `float_arithmetic_in_contract`
-
-Flags arithmetic on `f32`/`f64` inside contract code.
-
-- **Non-contract helper code:** Functions outside of `#[contractimpl]` blocks (test utilities, benchmarks) may legitimately use floats. The lint scope boundary is the `#[contractimpl]` attribute.
-- **Explicit bit operations:** `f64::from_bits()` / `f64::to_bits()` for bit-level inspection do not perform arithmetic and are not flagged.
-- **Handling:** If floating-point arithmetic is intentional and deterministic for your use case, suppress with `#[allow(float_arithmetic_in_contract)]`.
-
 ### `duplicate_storage_key_construction`
 
 Fires when the same key expression is constructed in two or more distinct function bodies.
