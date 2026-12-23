@@ -4,7 +4,9 @@
     storage_write_without_read,
     persistent_read_without_ttl_extension,
     instance_storage_for_unbounded_data,
-    unbounded_input_loop, instance_storage_write_in_loop, nested_loop_storage_access
+    unbounded_input_loop,
+    instance_storage_write_in_loop,
+    nested_loop_storage_access
 )]
 
 pub mod soroban_sdk {
@@ -92,7 +94,7 @@ fn invariant_three_step_chain(env: Env) {
 
 // Near-miss: the storage receiver `s` IS the loop variable, so the access
 // depends on loop state and must NOT be flagged even though it is inside a loop.
-fn varying_receiver(env: Env, stores: Vec<Instance>) {
+fn varying_receiver(_env: Env, stores: Vec<Instance>) {
     for s in stores.iter() {
         let _: Option<i32> = s.get(&1); // Should NOT warn
     }
@@ -107,7 +109,7 @@ fn varying_receiver(env: Env, stores: Vec<Instance>) {
 // the accessor handles, so there is nothing to hoist when the outermost step
 // depends on the loop.
 fn varying_key_from_mutated_binding(env: Env, keys: Vec<u32>) {
-    let mut key = 0u32;
+    let mut key;
     for k in keys.iter() {
         key = *k;
         let _: Option<i32> = env.storage().instance().get(&key); // Should NOT warn

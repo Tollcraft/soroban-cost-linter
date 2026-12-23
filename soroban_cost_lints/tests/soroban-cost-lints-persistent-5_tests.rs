@@ -3,7 +3,40 @@
 
 #![allow(dead_code, unknown_lints, clippy::all)]
 
-include!("../ui/loop_invariant_storage_access.rs");
+pub mod soroban_sdk {
+    pub struct Env;
+
+    impl Env {
+        pub fn storage(&self) -> storage::Storage {
+            storage::Storage
+        }
+    }
+
+    pub mod storage {
+        pub struct Storage;
+        pub struct Persistent;
+
+        impl Storage {
+            pub fn persistent(&self) -> Persistent {
+                Persistent
+            }
+        }
+
+        impl Persistent {
+            pub fn get<K, V>(&self, _key: &K) -> Option<V> {
+                None
+            }
+
+            pub fn set<K, V>(&self, _key: &K, _value: &V) {}
+
+            pub fn has<K>(&self, _key: &K) -> bool {
+                false
+            }
+        }
+    }
+}
+
+use soroban_sdk::Env;
 
 #[test]
 fn persistent_with_no_arguments_returns_the_empty_handle() {
