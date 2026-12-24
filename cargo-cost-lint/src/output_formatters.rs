@@ -348,6 +348,20 @@ pub fn print_findings_summary<W: Write>(
 /// helper is not wired into the run path yet; it stays for the crate's tests.
 #[allow(dead_code)]
 pub fn format_diagnostic(finding: &LintFinding) -> String {
+    if finding.name.is_empty()
+        && finding.level.is_empty()
+        && finding.file.is_empty()
+        && finding.span.line_start == 0
+        && finding.span.line_end == 0
+        && finding.span.column_start == 0
+        && finding.span.column_end == 0
+        && finding.message.is_empty()
+        && finding.help.is_none()
+        && finding.suggestion.is_none()
+    {
+        return String::new();
+    }
+
     let severity_prefix = match finding.level.as_str() {
         "error" | "deny" => "error",
         "warning" | "warn" => "warning",
@@ -1173,10 +1187,7 @@ mod tests {
             help: None,
             suggestion: None,
         };
-        assert_eq!(
-            format_diagnostic(&empty),
-            "note: [] \n  --> unknown location\n  = note: "
-        );
+        assert_eq!(format_diagnostic(&empty), "");
 
         let non_boundary = LintFinding {
             name: "soroban_storage_in_loop".to_string(),
