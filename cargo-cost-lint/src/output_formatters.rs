@@ -68,7 +68,22 @@ pub fn escape_github_property(s: &str) -> String {
 }
 
 /// Format a single finding as a GitHub Actions workflow command annotation.
+/// A completely empty finding (including a zero span) produces no annotation.
 pub fn format_github_annotation(finding: &LintFinding) -> String {
+    if finding.name.is_empty()
+        && finding.level.is_empty()
+        && finding.file.is_empty()
+        && finding.message.is_empty()
+        && finding.span.line_start == 0
+        && finding.span.line_end == 0
+        && finding.span.column_start == 0
+        && finding.span.column_end == 0
+        && finding.help.as_deref().is_none_or(str::is_empty)
+        && finding.suggestion.as_deref().is_none_or(str::is_empty)
+    {
+        return String::new();
+    }
+
     let severity = match finding.level.as_str() {
         "error" | "deny" => "error",
         _ => "warning",
@@ -781,6 +796,73 @@ mod tests {
         assert_eq!(
             escape_github_property("path:10,20%\r\n"),
             "path%3A10%2C20%25%0D%0A"
+        );
+    }
+
+    #[test]
+    fn test_format_github_annotation_empty_boundary() {
+        let mut finding = LintFinding {
+            name: String::new(),
+            level: String::new(),
+            file: String::new(),
+            span: Span {
+                line_start: 0,
+                line_end: 0,
+                column_start: 0,
+                column_end: 0,
+            },
+            message: String::new(),
+            help: None,
+            suggestion: None,
+        };
+        assert_eq!(format_github_annotation(&finding), "");
+
+        finding.help = Some(String::new());
+        finding.suggestion = Some(String::new());
+        assert_eq!(format_github_annotation(&finding), "");
+
+        // A locationless finding with actual content is not the empty boundary.
+        finding.message = "global warning".into();
+        assert_eq!(
+            format_github_annotation(&finding),
+            "::warning title=::global warning"
+        );
+
+        finding.message.clear();
+        finding.help = Some("advice".into());
+        assert_eq!(format_github_annotation(&finding), "::warning title=::");
+
+        finding.help = None;
+        finding.suggestion = Some("replacement".into());
+        assert_eq!(format_github_annotation(&finding), "::warning title=::");
+
+        finding.suggestion = None;
+        finding.span.line_start = 1;
+        assert_eq!(
+            format_github_annotation(&finding),
+            "::warning line=1,title=::"
+        );
+    }
+
+    #[test]
+    fn test_format_github_annotation_representative_exact_output() {
+        let finding = LintFinding {
+            name: "cost:lint,check".into(),
+            level: "deny".into(),
+            file: "src\\a,b.rs".into(),
+            span: Span {
+                line_start: 10,
+                line_end: 12,
+                column_start: 2,
+                column_end: 8,
+            },
+            message: "100% cost\r\nnext".into(),
+            help: None,
+            suggestion: None,
+        };
+        assert_eq!(
+            format_github_annotation(&finding),
+            "::error file=src/a%2Cb.rs,line=10,endLine=12,col=2,endColumn=8,title=cost%3Alint%2Ccheck::100%25 cost%0D%0Anext"
         );
     }
 
