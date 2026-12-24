@@ -363,6 +363,20 @@ pub fn print_findings_summary<W: Write>(
 /// helper is not wired into the run path yet; it stays for the crate's tests.
 #[allow(dead_code)]
 pub fn format_diagnostic(finding: &LintFinding) -> String {
+    if finding.name.is_empty()
+        && finding.level.is_empty()
+        && finding.file.is_empty()
+        && finding.span.line_start == 0
+        && finding.span.line_end == 0
+        && finding.span.column_start == 0
+        && finding.span.column_end == 0
+        && finding.message.is_empty()
+        && finding.help.is_none()
+        && finding.suggestion.is_none()
+    {
+        return String::new();
+    }
+
     let severity_prefix = match finding.level.as_str() {
         "error" | "deny" => "error",
         "warning" | "warn" => "warning",
@@ -1237,6 +1251,48 @@ mod tests {
         let output = format_diagnostic(&finding);
         assert!(output.contains("= help: help text"));
         assert!(output.contains("= suggestion: suggestion text"));
+    }
+
+    #[test]
+    fn test_format_diagnostic_empty_boundary_and_non_boundary() {
+        let empty = LintFinding {
+            name: String::new(),
+            level: String::new(),
+            file: String::new(),
+            span: Span {
+                line_start: 0,
+                line_end: 0,
+                column_start: 0,
+                column_end: 0,
+            },
+            message: String::new(),
+            help: None,
+            suggestion: None,
+        };
+        assert_eq!(format_diagnostic(&empty), "");
+
+        let non_boundary = LintFinding {
+            name: "soroban_storage_in_loop".to_string(),
+            level: "warning".to_string(),
+            file: "src/lib.rs".to_string(),
+            span: Span {
+                line_start: 12,
+                line_end: 12,
+                column_start: 9,
+                column_end: 45,
+            },
+            message: "storage operation inside a loop".to_string(),
+            help: Some("move storage operations out of the loop".to_string()),
+            suggestion: Some("accumulate in memory".to_string()),
+        };
+        assert_eq!(
+            format_diagnostic(&non_boundary),
+            "warning: [soroban_storage_in_loop] storage operation inside a loop\n  \
+             --> src/lib.rs:12:9\n  \
+             = note: storage operation inside a loop\n  \
+             = help: move storage operations out of the loop\n  \
+             = suggestion: accumulate in memory"
+        );
     }
 
     #[test]
