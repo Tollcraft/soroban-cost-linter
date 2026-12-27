@@ -814,6 +814,15 @@ mod tests {
     }
 
     #[test]
+    fn test_escape_github_property_empty_boundary_and_non_boundary() {
+        assert_eq!(escape_github_property(""), "");
+        assert_eq!(
+            escape_github_property("src/main.rs:42,7"),
+            "src/main.rs%3A42%2C7"
+        );
+    }
+
+    #[test]
     fn test_format_github_annotation_empty_boundary() {
         let mut finding = LintFinding {
             name: String::new(),
