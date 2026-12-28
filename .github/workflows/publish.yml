@@ -80,7 +80,7 @@ jobs:
           sha256sum target/release/cargo-cost-lint "${lint_library[@]}" > SHA256SUMS
 
       - name: Create release and upload binary
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           # `github.ref_name` is already the tag name for a tag push. The step
           # this replaces used `::set-output`, which GitHub has disabled, so the
